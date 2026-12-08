@@ -1,0 +1,14 @@
+{
+  "name": "stellar-testnet-deneme",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "demo": "node demo.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  }
+}
