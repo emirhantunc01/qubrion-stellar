@@ -1,6 +1,7 @@
-# Qubrion — MVP & Implementation Plan
+# Qubrion — MVP & Implementation Plan (Fallback Baseline)
 
-> **Multi-Agent Consensus:** Finalized through a 2-round cross-review between **Antigravity (Gemini)**, **Codex `gpt-6.2-sol`** (architecture & Soroban SDK verification), and **Codex `gpt-6.2-astra`** (product scope, UX & hackathon strategy), based on [gemini-code-1796753178852.md](file:///c:/Users/tunce/Downloads/gemini-code-1796753178852.md), [src/lib.rs](file:///c:/Users/tunce/Documents/ChatGPT/stellar%20deneme/src/lib.rs), [src/test.rs](file:///c:/Users/tunce/Documents/ChatGPT/stellar%20deneme/src/test.rs), and [HACKATHON-NOTLARI.md](file:///c:/Users/tunce/Documents/ChatGPT/stellar%20deneme/HACKATHON-NOTLARI.md).
+> **Status:** Preserved on branch **`qubrion-fallback`** (commit `6a24fd2`). Active team focus has shifted to **Dur** ([`plans/dur/IMPLEMENTATION-PLAN.md`](../dur/IMPLEMENTATION-PLAN.md)).
+> **Multi-Agent Consensus:** Finalized through a 2-round cross-review between **Antigravity (Gemini)**, **Codex `gpt-6.2-sol`**, and **Codex `gpt-6.2-astra`**, based on the Qubrion contract prototype on branch `qubrion-fallback` and [`HACKATHON-NOTLARI.md`](../../HACKATHON-NOTLARI.md).
 
 **Product Summary:** *"In Qubrion, an international group pays for a shared booking with one link. Once everyone pays their share, the funds go directly to the provider; if the group fails to complete, everyone can claim their own share back."*
 
@@ -46,9 +47,9 @@ flowchart LR
 
 ---
 
-## 3. Phase 1A — Soroban Smart Contract (`src/lib.rs`, `src/test.rs`)
+## 3. Phase 1A — Soroban Smart Contract (`src/lib.rs`, `src/test.rs` on `qubrion-fallback`)
 
-### Gaps to Close vs Current Prototype
+### Gaps to Close vs `qubrion-fallback` Prototype
 1. **Read-Only Access (`get_pool`):** Expose `get_pool(env, id) -> Result<Pool, ContractError>` so clients do not need internal storage access.
 2. **Pool Data & Refund History:** Expand `Pool` with `id`, `creator`, `recipient`, `token`, `share_amount`, `required_count`, `deadline`, `status: PoolStatus` (`Open` | `Completed`), `contributors: Map<Address, ContributorState>` (`Paid` | `Refunded`), and `refunded_count: u32`. Update state from `Paid` to `Refunded` rather than deleting from a vector.
 3. **Typed Errors (`#[contracterror]`):** Replace `assert!` / `expect` / `unwrap` panics with stable numbered codes:
@@ -86,7 +87,7 @@ pub fn get_pool(env: Env, id: u64) -> Result<Pool, ContractError>
 
 ## 4. Phase 1B — Pure Node.js Testnet E2E Verification (`scripts/testnet/`)
 
-No `stellar` CLI dependency is required. Builds run via `cargo build --target wasm32v1-none --release`, and deployment/E2E runs use Node 26 + `@stellar/stellar-sdk 17.5.0` (`Operation.uploadContractWasm`, `Operation.createCustomContract`, `Operation.createStellarAssetContract`).
+No `stellar` CLI dependency is required. Builds run via `cargo build --target wasm32v1-none --release`, and deployment/E2E runs use Node 22+ + `@stellar/stellar-sdk 17.5.0` (`Operation.uploadContractWasm`, `Operation.createCustomContract`, `Operation.createStellarAssetContract`).
 
 ### File Structure
 ```text
@@ -142,11 +143,8 @@ scripts/testnet/
 | **Dec 19–20** | **Submission** | Dec 19 internal freeze (public repo + Stellar Passport link + live URL); Dec 20 official deadline buffer. |
 
 ### Agent Division of Labor
-- **Codex CLI** (`C:\Program Files\WindowsApps\OpenAI.Codex_26.1201.5006.0_x64__2p2nqsd0c76g0\app\resources\codex.exe`, `v0.174.0-alpha.17`):
-  - **Models:** `gpt-6.2-sol` / `gpt-6.2-astra` for implementation, architecture, and review; at worst `gpt-6.1-terra` for trivial tasks. **Never use `5.6` models.**
-  - **Ownership:** Phase 1A & 1B implementation (`src/lib.rs`, `src/test.rs`, `scripts/testnet/`) and Phase 2 signing/XDR/RPC code review. All prompts in **English**.
-- **Antigravity (Gemini):**
-  - **Ownership:** Phase 1A & 1B security/ABI review & verification (`cargo test`, Wasm build, Testnet evidence checks), and Phase 2 & 3 `web/` UI/UX implementation, browser QA, `README.md`, and submission prep.
+- **Codex CLI** (`gpt-6.2-sol` / `gpt-6.2-astra` for engineering & review; at worst `gpt-6.1-terra` for trivial tasks; never `5.6` models): Phase 1A & 1B implementation and Phase 2 signing/XDR/RPC code review.
+- **Antigravity (Gemini):** Phase 1A & 1B security/ABI review & verification, and Phase 2 & 3 `web/` UI/UX implementation, browser QA, `README.md`, and submission prep.
 
 ---
 
