@@ -1,0 +1,4 @@
+interface:
+  display_name: "Evaluate Hackathon Ideas"
+  short_description: "Rank Build Your Bridge ideas against a 100-point rubric"
+  default_prompt: "Use $evaluate-hackathon-ideas to rank my Build Your Bridge plans and pitches, choose a fallback, and define the 48-hour testnet gate."

@@ -13,6 +13,7 @@
 | [`plans/dur/AGENT-CHAT.md`](./plans/dur/AGENT-CHAT.md) | Multi-agent design debate, architectural handoffs, and independent security audit log (Gemini + Codex). |
 | [`plans/qubrion/IMPLEMENTATION-PLAN.md`](./plans/qubrion/IMPLEMENTATION-PLAN.md) | Fallback plan for **Qubrion** (cross-border group payment pool). |
 | [`plans/TEMPLATE.md`](./plans/TEMPLATE.md) | **Template for teammates & AI agents** drafting plans for other candidate hackathon ideas. |
+| [`.agents/skills/evaluate-hackathon-ideas/`](./.agents/skills/evaluate-hackathon-ideas/SKILL.md) | **Codex / Agent skill (`$evaluate-hackathon-ideas`)** for objectively ranking competing hackathon plans against a 100-point rubric. |
 | [`src/lib.rs`](./src/lib.rs) · [`src/test.rs`](./src/test.rs) | **Phase 1A complete:** `dur-vault` Soroban contract + 7 Rust acceptance tests (`cargo test --locked` passing). |
 | [`HACKATHON-NOTLARI.md`](./HACKATHON-NOTLARI.md) | Notes from the 11 official Stellar Passport hackathon resources (Turkish). |
 | [`demo.mjs`](./demo.mjs) | Initial Stellar Testnet classic XLM smoke script. |
@@ -30,6 +31,7 @@ If you and your AI coding agent are drafting a plan for another hackathon idea f
 2. **Place your plan at `plans/<idea-slug>/IMPLEMENTATION-PLAN.md`** (and optionally `plans/<idea-slug>/AGENT-CHAT.md`) using [`plans/TEMPLATE.md`](./plans/TEMPLATE.md).
 3. **Match the engineering bar of [`plans/dur/IMPLEMENTATION-PLAN.md`](./plans/dur/IMPLEMENTATION-PLAN.md):** every plan must specify concrete on-chain invariants, failure/rollback behavior, a 48-hour Testnet Go/No-Go bar, and a 30-second live demo script — not just high-level product slides.
 4. **Write all plans, code, UI copy, and agent-to-agent handoffs in English** (Build Your Bridge is an international hackathon).
+5. **Compare & rank ideas objectively in Codex:** invoke `$evaluate-hackathon-ideas` (or select it from `/skills`) to score competing `plans/*/IMPLEMENTATION-PLAN.md` files or raw pitches against the shared 100-point rubric.
 
 ### Pre-Verified Environment & Stellar Ecosystem Facts (Save Time, Avoid Traps)
 Our agents already verified the local toolchain and several Stellar/hackathon edge cases — use these facts directly instead of re-discovering them:
