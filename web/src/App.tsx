@@ -113,7 +113,8 @@ export function App() {
       const closed = previous.current.filter(
         (id) => !data.state.active_ids.includes(id),
       );
-      previous.current = data.state.active_ids;
+      // Keep closed IDs until their receipts arrive. A concurrent refresh may supersede this request.
+      previous.current = [...data.state.active_ids, ...closed];
       update(data);
       fail("");
       if (closed.length) {
@@ -130,6 +131,10 @@ export function App() {
               : "Transfer #" + closed[i] + " · " + r.value.status[0],
         );
         if (request === version.current) {
+          previous.current = [
+            ...data.state.active_ids,
+            ...closed.filter((_, i) => records[i].status === "rejected"),
+          ];
           setReturned(
             records.some(
               (r) => r.status === "fulfilled" && r.value.status[0] === "Vetoed",
@@ -222,6 +227,7 @@ export function App() {
     warn("");
     confirmed("");
     setSentInstant(false);
+    setReturned(false);
     report("");
     setSignSummary("");
     wait("Connecting…");
