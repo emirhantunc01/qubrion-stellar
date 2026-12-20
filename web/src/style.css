@@ -755,3 +755,92 @@ body:has(dialog[open]) {
     bottom: max(1rem, env(safe-area-inset-bottom));
   }
 }
+.personal {
+  margin-bottom: 1.5rem;
+}
+.personal h1 {
+  font-size: 2.1rem;
+  margin: 1.1rem 0;
+}
+.personal summary,
+.personal .row,
+.personal button:not(.primary),
+.start-vault,
+.personal a {
+  font-size: 0.9rem;
+  gap: 0.35rem;
+}
+.personal summary {
+  min-height: 2.6rem;
+  justify-content: space-between;
+}
+.personal .wallet-info {
+  padding: 0.65rem 1rem;
+  background: #ffffff47;
+  border-radius: 0.7rem;
+  margin: 0.7rem 0 1.3rem;
+}
+.personal code {
+  font-size: 0.8rem;
+  margin: 0.3rem 0;
+  line-height: 1.45;
+  user-select: all;
+}
+.personal input {
+  display: block;
+  width: 100%;
+  padding: 0.8rem 0;
+  font-size: 1rem;
+  border-bottom: 1px solid var(--blue);
+  margin-bottom: 1rem;
+}
+.personal .policy {
+  color: var(--muted);
+  padding: 1rem 0;
+  border-top: var(--rule);
+  font-size: 0.88rem;
+}
+.personal a {
+  color: var(--blue);
+  padding: 1rem 0;
+}
+.start-vault {
+  margin-bottom: 1rem;
+}
+.owner-tools {
+  flex-wrap: wrap;
+}
+@media (max-width: 620px) {
+  .personal .row {
+    flex-wrap: wrap;
+  }
+  .personal h1 {
+    font-size: 1.7rem;
+  }
+  .personal .primary {
+    font-size: 1rem;
+  }
+  .personal .wallet-info {
+    padding: 0.55rem 0.8rem;
+  }
+}
+.sign-summary {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  color: inherit;
+}
+.personal input {
+  margin-top: 0.55rem;
+  padding: 0.7rem;
+  background: #ffffff40;
+  border-radius: 0.35rem;
+}
+.open-personal {
+  margin-left: auto;
+}
+.personal .share {
+  margin-top: 0.5rem;
+}
+.personal .policy {
+  line-height: 1.5;
+}

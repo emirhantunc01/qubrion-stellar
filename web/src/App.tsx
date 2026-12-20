@@ -22,6 +22,12 @@ import { Vault } from "./Vault";
 import { Coin, Stellar, Identicon } from "./Marks";
 import {
   prepareReview,
+  findPersonal,
+  createPersonal,
+  deposit,
+  walletFunds,
+  activate,
+  enableUsdc,
   type TransactionReview,
   loadVault,
   receipt,
@@ -34,7 +40,7 @@ import {
 import { connect, sign, type Provider } from "./wallet";
 
 const params = new URLSearchParams(location.search);
-const vault = params.get("vault") || import.meta.env.VITE_VAULT;
+const demoVault: string = import.meta.env.VITE_VAULT;
 const demoRecipient = import.meta.env.VITE_RECIPIENT;
 const short = (s: string) => s.slice(0, 5) + "…" + s.slice(-5);
 const scale = 10000000n;
@@ -57,6 +63,13 @@ const message = (e: unknown) =>
   e instanceof Error ? e.message : "Request failed. Try again.";
 type Snapshot = Awaited<ReturnType<typeof loadVault>>;
 export function App() {
+  const [vault, setVault] = useState(params.get("vault") || demoVault);
+  const [signSummary, setSignSummary] = useState("");
+  const [funds, setFunds] = useState<Awaited<ReturnType<typeof walletFunds>>>();
+  const [depositOpen, setDepositOpen] = useState(false);
+  const [depositText, setDepositText] = useState("");
+  const [guardianInput, setGuardianInput] = useState("");
+  const [copied, setCopied] = useState("");
   const [guardian, role] = useState(location.hash === "#/guardian");
   const [snapshot, update] = useState<Snapshot>();
   const [offline, fail] = useState("");
@@ -89,6 +102,7 @@ export function App() {
     if (review) reviewTitle.current?.focus();
   }, [review]);
   const refresh = useCallback(async () => {
+    if (!vault) return;
     const request = ++version.current;
     try {
       const data = await loadVault(vault).catch(async () => {
@@ -127,7 +141,7 @@ export function App() {
     } catch (e) {
       if (request === version.current) fail(message(e));
     }
-  }, []);
+  }, [vault]);
   useEffect(() => {
     let active = true;
     let timer: number;
@@ -139,6 +153,7 @@ export function App() {
     function route() {
       approval.current?.close("cancel");
       chooser.current?.close();
+      setDepositOpen(false);
       stage(undefined);
       report("");
       setPractice("idle");
@@ -208,6 +223,7 @@ export function App() {
     confirmed("");
     setSentInstant(false);
     report("");
+    setSignSummary("");
     wait("Connecting…");
     try {
       await task();
@@ -222,13 +238,106 @@ export function App() {
     warn("");
     chooser.current?.showModal();
   }
+  function switchVault(id: string) {
+    ++version.current;
+    previous.current = [];
+    if (vault !== id) update(undefined);
+    setVault(id);
+    fail("");
+    stage(undefined);
+    to("");
+    amount("");
+    setGuardianInput("");
+    nominate("");
+    setDepositText("");
+    setDepositOpen(false);
+    setPractice("idle");
+    setCopied("");
+    report("");
+    setReturned(false);
+    const url = new URL(location.href);
+    if (id && id !== demoVault) url.searchParams.set("vault", id);
+    else url.searchParams.delete("vault");
+    url.hash = "#/";
+    history.replaceState(null, "", url);
+    role(false);
+  }
+  async function myVault(account: string) {
+    wait("Looking up your vault…");
+    const id = await findPersonal(account);
+    switchVault(id || "");
+    setFunds(await walletFunds(account));
+  }
+  function refreshFunds() {
+    void run(async () => {
+      setFunds(await walletFunds(key));
+      if (vault) await refresh();
+    });
+  }
+  function walletAction(action: "activate" | "trust" | "create" | "deposit") {
+    if (!key || busy) return;
+    void run(async () => {
+      wait("Checking Stellar Testnet…");
+      if (action === "activate") {
+        wait("Requesting test XLM…");
+        await activate(key);
+      } else if (action === "trust") {
+        setSignSummary("Enable Circle USDC on your Testnet wallet.");
+        confirmed(await enableUsdc(key, authorize));
+      } else if (action === "create") {
+        const found = await findPersonal(key);
+        if (found) {
+          switchVault(found);
+          return;
+        }
+        setSignSummary(
+          "Create your personal vault. Guardian · " + guardianInput,
+        );
+        const created = await createPersonal(key, guardianInput, authorize);
+        confirmed(created.hash);
+        switchVault(created.id);
+        setDepositOpen(true);
+      } else {
+        setSignSummary(
+          "Deposit " + money(parse(depositText)) + " USDC into " + vault,
+        );
+        confirmed(await deposit(vault, key, parse(depositText), authorize));
+        setDepositText("");
+        report("USDC deposited into your vault.");
+        await refresh();
+      }
+      setFunds(await walletFunds(key));
+    });
+  }
+  async function copyText(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(text);
+      setTimeout(() => setCopied(""), 2300);
+    } catch {
+      warn("Copy the address or link shown below.");
+    }
+  }
   function choose(wallet: Provider) {
     chooser.current?.close();
     void run(async () => {
       const account = await connect(wallet);
       setProvider(wallet);
       setKey(account);
+      setFunds(undefined);
+      setDepositOpen(false);
+      setGuardianInput("");
+      setDepositText("");
+      stage(undefined);
+      amount("");
+      to(vault === demoVault && s?.owner === account ? demoRecipient : "");
       setPractice("idle");
+      if (
+        !guardian &&
+        (!vault || (vault === demoVault && s?.owner !== account))
+      )
+        await myVault(account);
+      else setFunds(await walletFunds(account));
     });
   }
   async function authorize(xdr: string) {
@@ -329,6 +438,48 @@ export function App() {
         ?.scrollIntoView({ block: "start", behavior: "instant" });
     }
   }, [guardian, practice, sceneMode]);
+  const own = !!key && s?.owner === key;
+  const share =
+    location.origin + location.pathname + "?vault=" + vault + "#/guardian";
+  const creating = !!key && !vault;
+  const funding = own && depositOpen && !guardian;
+  const walletInfo = key && (
+    <div className="wallet-info">
+      <div className="row">
+        <b>Your Testnet address</b>
+        <button onClick={() => copyText(key)}>
+          {copied === key ? "Copied" : "Copy"}
+        </button>
+      </div>
+      <code data-testid="account-address">{key}</code>
+      {!funds ? (
+        <button onClick={refreshFunds} disabled={!!busy}>
+          Check wallet
+        </button>
+      ) : !funds.active ? (
+        <>
+          <p>
+            Activate this account with free Stellar Testnet XLM to pay network
+            fees.
+          </p>
+          <button
+            data-testid="activate"
+            disabled={!!busy}
+            onClick={() => walletAction("activate")}
+          >
+            Get test XLM <ArrowRight size={18} />
+          </button>
+        </>
+      ) : (
+        <div className="row">
+          <span>Wallet · {money(funds.available)} USDC</span>
+          <button disabled={!!busy} onClick={refreshFunds}>
+            Refresh
+          </button>
+        </div>
+      )}
+    </div>
+  );
   const transfers =
     snapshot &&
     s &&
@@ -417,6 +568,9 @@ export function App() {
           <button
             onClick={() => {
               setKey("");
+              setFunds(undefined);
+              setDepositOpen(false);
+              if (!vault) switchVault(demoVault);
               chooser.current?.close();
             }}
           >
@@ -427,6 +581,7 @@ export function App() {
       <dialog ref={approval} aria-label="Confirm signing">
         <form method="dialog">
           <h2>Sign with Albedo</h2>
+          {signSummary && <p className="sign-summary">{signSummary}</p>}
           <p>
             Review this Stellar Testnet transaction in your wallet before
             signing.
@@ -471,14 +626,22 @@ export function App() {
       <div className="workspace">
         <div className="visual">
           <div className="funds">
-            Available balance
+            {creating
+              ? "Wallet balance"
+              : vault === demoVault
+                ? "Demo vault balance"
+                : "Available balance"}
             <strong>
               <span data-testid="available">
-                {s ? money(s.available) : "—"}
+                {creating && funds
+                  ? money(funds.available)
+                  : s
+                    ? money(s.available)
+                    : "—"}
               </span>{" "}
               USDC
             </strong>
-            <span>
+            <span hidden={creating}>
               <span data-testid="locked">{s ? money(s.locked) : "—"}</span>{" "}
               locked
             </span>
@@ -497,9 +660,12 @@ export function App() {
             {offline && (
               <aside>Live data unavailable. {offline} Retrying…</aside>
             )}
-            {!s && !offline && <p>Reading the vault from Stellar…</p>}
+            {vault && !s && !offline && <p>Reading the vault from Stellar…</p>}
             {key && required && key !== required && (
-              <aside>Read only. Reconnect with {short(required)}.</aside>
+              <aside>
+                Viewing another vault. Connect {short(required)} for{" "}
+                {guardian ? "guardian" : "owner"} actions.
+              </aside>
             )}
             {error && <aside>{error}</aside>}
             {busy && (
@@ -525,7 +691,189 @@ export function App() {
             )}
           </div>
 
-          {s && snapshot && (
+          {key && !review && (
+            <div className="personal">
+              {!own && !creating && !(guardian && s?.guardian === key) && (
+                <button
+                  className="open-personal"
+                  data-testid="my-vault"
+                  disabled={!!busy}
+                  onClick={() => void run(() => myVault(key))}
+                >
+                  My vault <ArrowRight />
+                </button>
+              )}
+              {own && !guardian && (
+                <div className="row owner-tools">
+                  <b>My vault · {short(vault)}</b>
+                  <button
+                    data-testid="deposit-toggle"
+                    disabled={!!busy}
+                    onClick={() => {
+                      setDepositOpen(!depositOpen);
+                      if (!depositOpen) {
+                        draft("");
+                        refreshFunds();
+                      }
+                    }}
+                  >
+                    {depositOpen ? "Send USDC" : "Deposit USDC"}{" "}
+                    <ArrowRight size={17} />
+                  </button>
+                </div>
+              )}
+              {creating && guardian ? (
+                <section>
+                  <h1>Guardian</h1>
+                  <p>
+                    Ask the owner for their Guardian link to view transfer
+                    alerts.
+                  </p>
+                  {walletInfo}
+                </section>
+              ) : (
+                creating && (
+                  <section>
+                    <h1>Create your vault</h1>
+                    {walletInfo}
+                    <label>
+                      Guardian address
+                      <input
+                        data-testid="guardian-address"
+                        autoComplete="off"
+                        spellCheck={false}
+                        placeholder="Stellar address · G…"
+                        disabled={!!busy}
+                        value={guardianInput}
+                        onChange={(e) =>
+                          setGuardianInput(e.target.value.trim())
+                        }
+                      />
+                    </label>
+                    {guardianInput && <code>{guardianInput}</code>}
+                    <p>
+                      Your guardian can stop transfers but cannot withdraw
+                      funds. Check their address and make sure they activate it
+                      on Testnet.
+                    </p>
+                    <div className="policy">
+                      1 USDC instant allowance per minute · 45s hold above it ·
+                      2 min to change guardian
+                    </div>
+                    <button
+                      className="primary"
+                      data-testid="create-vault"
+                      disabled={!!busy || !funds?.active || !guardianInput}
+                      onClick={() => walletAction("create")}
+                    >
+                      Create vault <ArrowRight />
+                    </button>
+                  </section>
+                )
+              )}
+              {funding && (
+                <section>
+                  <h1>Deposit USDC</h1>
+                  {walletInfo}
+                  {funds?.active &&
+                    (!funds.trusted ? (
+                      <>
+                        <p>
+                          Enable Circle USDC on this Testnet wallet by signing a
+                          trustline.
+                        </p>
+                        <button
+                          data-testid="enable-usdc"
+                          className="primary"
+                          disabled={!!busy}
+                          onClick={() => walletAction("trust")}
+                        >
+                          Enable USDC <ArrowRight />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <label>
+                          Amount in USDC
+                          <input
+                            data-testid="deposit-amount"
+                            placeholder="0.00"
+                            inputMode="decimal"
+                            disabled={!!busy}
+                            value={depositText}
+                            onChange={(e) =>
+                              setDepositText(e.target.value.trim())
+                            }
+                          />
+                        </label>
+                        {funds.available === 0n && (
+                          <p>
+                            Request Stellar Testnet USDC for your wallet address
+                            above, then refresh your wallet balance.
+                          </p>
+                        )}
+                        {depositText &&
+                          (!parse(depositText) ||
+                            parse(depositText) > funds.available) && (
+                            <p role="alert">
+                              Enter an amount within your wallet balance, up to
+                              7 decimal places.
+                            </p>
+                          )}
+                        <button
+                          className="primary"
+                          data-testid="deposit"
+                          disabled={
+                            !allowed ||
+                            !parse(depositText) ||
+                            parse(depositText) > funds.available
+                          }
+                          onClick={() => walletAction("deposit")}
+                        >
+                          Deposit into vault <ArrowRight />
+                        </button>
+                        <a
+                          href="https://faucet.circle.com/"
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Get test USDC at Circle <ArrowUpRight size={16} />
+                        </a>
+                      </>
+                    ))}
+                </section>
+              )}
+              {own && !guardian && (
+                <details className="share">
+                  <summary>
+                    Guardian link <ChevronDown />
+                  </summary>
+                  <p>
+                    Share this link with {short(s.guardian)} to open alerts for
+                    this vault.
+                  </p>
+                  <code data-testid="guardian-link">{share}</code>
+                  <button onClick={() => copyText(share)}>
+                    {copied === share ? "Copied" : "Copy guardian link"}
+                  </button>
+                </details>
+              )}
+              {!creating && !funding && (
+                <details open={funds?.active === false}>
+                  <summary>
+                    Wallet address & balance <ChevronDown />
+                  </summary>
+                  {walletInfo}
+                </details>
+              )}
+            </div>
+          )}
+          {!key && !guardian && (
+            <button className="start-vault" onClick={login} disabled={!!busy}>
+              Connect to create or open your vault <ArrowRight size={17} />
+            </button>
+          )}
+          {s && snapshot && !funding && (
             <>
               {!guardian && (
                 <section className="sheet">
