@@ -1,6 +1,6 @@
 # Dur · A family USDC vault on Stellar
 
-[Open the live app](https://qubrion-stellar.vercel.app/) · [Download the English demo (MP4, about 90 seconds)](https://raw.githubusercontent.com/emirhantunc01/qubrion-stellar/dur/Dur-Albedo-Testnet-EN.mp4) · [View the transaction evidence](./Dur-Testnet-evidence.json)
+[Open the live app](https://qubrion-stellar.vercel.app/) · [Download the English demo (MP4, 2 min 25 s)](https://raw.githubusercontent.com/emirhantunc01/qubrion-stellar/dur/Dur-Albedo-Testnet-EN.mp4) · [View the transaction evidence](./Dur-Testnet-evidence.json)
 
 Dur means *stop* in Turkish. Small payments go through immediately. When a payment exceeds the remaining allowance, the vault holds it so a trusted guardian has time to intervene. Only the owner can release the funds. The guardian can stop a pending transfer but cannot spend or redirect it.
 
