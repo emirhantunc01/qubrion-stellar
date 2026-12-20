@@ -26,6 +26,7 @@ import {
   createPersonal,
   deposit,
   walletFunds,
+  waitForWalletFunds,
   activate,
   enableUsdc,
   type TransactionReview,
@@ -42,7 +43,8 @@ import { connect, sign, type Provider } from "./wallet";
 const params = new URLSearchParams(location.search);
 const demoVault: string = import.meta.env.VITE_VAULT;
 const demoRecipient = import.meta.env.VITE_RECIPIENT;
-const short = (s: string) => s.slice(0, 5) + "…" + s.slice(-5);
+const short = (s: string) =>
+  s.length > 13 ? s.slice(0, 5) + "…" + s.slice(-5) : s;
 const scale = 10000000n;
 function money(n: bigint) {
   return (
@@ -55,8 +57,9 @@ function money(n: bigint) {
   );
 }
 function parse(value: string) {
-  if (!/^\d{1,12}(\.\d{0,7})?$/.test(value)) return 0n;
-  const [a, b = ""] = value.split(".");
+  const normalized = value.replace(",", ".");
+  if (!/^(?:\d{1,12}(?:\.\d{0,7})?|\.\d{1,7})$/.test(normalized)) return 0n;
+  const [a, b = ""] = normalized.split(".");
   return BigInt(a) * scale + BigInt(b.padEnd(7, "0"));
 }
 const message = (e: unknown) =>
@@ -92,6 +95,8 @@ export function App() {
     TransactionReview & { queued: boolean; available: bigint }
   >();
   const version = useRef(0);
+  const session = useRef(0);
+  const vetoReported = useRef(false);
   const previous = useRef<bigint[]>([]);
   const [result, report] = useState("");
   const [sentInstant, setSentInstant] = useState(false);
@@ -135,14 +140,14 @@ export function App() {
             ...data.state.active_ids,
             ...closed.filter((_, i) => records[i].status === "rejected"),
           ];
-          setReturned(
-            records.some(
-              (r) => r.status === "fulfilled" && r.value.status[0] === "Vetoed",
-            ),
+          const vetoed = records.some(
+            (r) => r.status === "fulfilled" && r.value.status[0] === "Vetoed",
           );
+          if (vetoed) vetoReported.current = true;
+          setReturned(vetoed);
           report(notes.join(" "));
         }
-      } else if (data.transfers.length) report("");
+      }
     } catch (e) {
       if (request === version.current) fail(message(e));
     }
@@ -156,6 +161,9 @@ export function App() {
         timer = window.setTimeout(poll, previous.current.length ? 1800 : 3500);
     }
     function route() {
+      ++session.current;
+      ++version.current;
+      setReturned(false);
       approval.current?.close("cancel");
       chooser.current?.close();
       setDepositOpen(false);
@@ -170,6 +178,7 @@ export function App() {
     void poll();
     return () => {
       active = false;
+      ++version.current;
       clearTimeout(timer);
       window.removeEventListener("hashchange", route);
     };
@@ -224,6 +233,8 @@ export function App() {
   }
   async function run(task: () => Promise<void>) {
     if (busy) return;
+    const sessionId = session.current;
+    vetoReported.current = false;
     warn("");
     confirmed("");
     setSentInstant(false);
@@ -234,7 +245,7 @@ export function App() {
     try {
       await task();
     } catch (e) {
-      warn(message(e));
+      if (sessionId === session.current) warn(message(e));
     } finally {
       wait("");
     }
@@ -245,6 +256,8 @@ export function App() {
     chooser.current?.showModal();
   }
   function switchVault(id: string) {
+    ++session.current;
+    approval.current?.close("cancel");
     ++version.current;
     previous.current = [];
     if (vault !== id) update(undefined);
@@ -269,10 +282,15 @@ export function App() {
     role(false);
   }
   async function myVault(account: string) {
+    const sessionId = session.current;
     wait("Looking up your vault…");
-    const id = await findPersonal(account);
+    const [id, nextFunds] = await Promise.all([
+      findPersonal(account),
+      walletFunds(account),
+    ]);
+    if (sessionId !== session.current) return;
     switchVault(id || "");
-    setFunds(await walletFunds(account));
+    setFunds(nextFunds);
   }
   function refreshFunds() {
     void run(async () => {
@@ -284,18 +302,32 @@ export function App() {
     action: "activate" | "trust" | "claim" | "create" | "deposit",
   ) {
     if (!key || busy) return;
+    const sessionId = session.current;
+    const authorizeWithDialog = signerFor(sessionId);
     void run(async () => {
       wait("Checking Stellar Testnet…");
       if (action === "activate") {
         wait("Requesting test XLM…");
         await activate(key);
+        const synced = await waitForWalletFunds(key, (f) => f.active);
+        if (sessionId !== session.current) return;
+        setFunds(synced ?? undefined);
+        if (!synced)
+          report("Test XLM requested. Select Check wallet once Testnet updates.");
       } else if (action === "claim") {
+        const priorAvailable = funds?.trusted ? funds.available : 0n;
         if (!funds?.trusted) {
           setSignSummary(
             "Enable USDC once. Dur will then send 5 test USDC to this wallet.",
           );
-          confirmed(await enableUsdc(key, authorize));
-          setFunds(await walletFunds(key));
+          confirmed(await enableUsdc(key, authorizeWithDialog));
+          const trusted = await waitForWalletFunds(key, (f) => f.trusted);
+          if (sessionId !== session.current) return;
+          setFunds(trusted ?? undefined);
+          if (!trusted)
+            throw Error(
+              "USDC is enabled, but Testnet indexing is delayed. Select Check wallet in a moment, then request 5 test USDC.",
+            );
         }
         wait("Requesting 5 test USDC…");
         const response = await fetch("/api/test-usdc", {
@@ -305,18 +337,35 @@ export function App() {
           signal: AbortSignal.timeout(55000),
         });
         const data = await response.json().catch(() => null);
+        if (sessionId !== session.current) return;
         if (!response.ok || !data?.hash)
           throw Error(
             data?.error ||
               "Test USDC unavailable. Refresh your balance and try again.",
           );
         confirmed(data.hash);
-        report("5 test USDC sent to your wallet.");
+        const updated = await waitForWalletFunds(
+          key,
+          (f) => f.trusted && f.available > priorAvailable,
+        );
+        if (sessionId !== session.current) return;
+        setFunds(updated ?? undefined);
+        report(
+          updated
+            ? "5 test USDC sent to your wallet."
+            : "5 test USDC sent. Select Check wallet to load your updated balance.",
+        );
       } else if (action === "trust") {
         setSignSummary("Enable Circle USDC on your Testnet wallet.");
-        confirmed(await enableUsdc(key, authorize));
+        confirmed(await enableUsdc(key, authorizeWithDialog));
+        const synced = await waitForWalletFunds(key, (f) => f.trusted);
+        if (sessionId !== session.current) return;
+        setFunds(synced ?? undefined);
+        if (!synced)
+          report("USDC enabled. Select Check wallet once Testnet updates.");
       } else if (action === "create") {
         const found = await findPersonal(key);
+        if (sessionId !== session.current) return;
         if (found) {
           switchVault(found);
           return;
@@ -324,20 +373,46 @@ export function App() {
         setSignSummary(
           "Create your personal vault. Guardian · " + guardianInput,
         );
-        const created = await createPersonal(key, guardianInput, authorize);
+        const created = await createPersonal(
+          key,
+          guardianInput,
+          authorizeWithDialog,
+        );
+        if (sessionId !== session.current) return;
         confirmed(created.hash);
         switchVault(created.id);
         setDepositOpen(true);
+        setFunds(await walletFunds(key));
       } else {
+        const priorAvailable = funds?.available;
         setSignSummary(
           "Deposit " + money(parse(depositText)) + " USDC into " + vault,
         );
-        confirmed(await deposit(vault, key, parse(depositText), authorize));
+        const hash = await deposit(
+          vault,
+          key,
+          parse(depositText),
+          authorizeWithDialog,
+        );
+        if (sessionId !== session.current) return;
+        confirmed(hash);
         setDepositText("");
-        report("USDC deposited into your vault.");
         await refresh();
+        const updated = await waitForWalletFunds(
+          key,
+          (f) =>
+            f.trusted &&
+            priorAvailable !== undefined &&
+            f.available !== priorAvailable,
+        );
+        if (sessionId !== session.current) return;
+        setFunds(updated ?? undefined);
+        report(
+          updated
+            ? "USDC deposited into your vault."
+            : "USDC deposited into your vault. Select Check wallet to refresh your wallet balance.",
+        );
       }
-      setFunds(await walletFunds(key));
     });
   }
   async function copyText(text: string) {
@@ -351,8 +426,10 @@ export function App() {
   }
   function choose(wallet: Provider) {
     chooser.current?.close();
+    const sessionId = session.current;
     void run(async () => {
       const account = await connect(wallet);
+      if (sessionId !== session.current) return;
       setProvider(wallet);
       setKey(account);
       setFunds(undefined);
@@ -371,8 +448,27 @@ export function App() {
       else setFunds(await walletFunds(account));
     });
   }
-  async function authorize(xdr: string) {
-    if (provider === "Albedo" && !review) {
+  async function authorizeDirect(xdr: string) {
+    const sessionId = session.current;
+    wait("Confirm in " + provider + "…");
+    const signed = await sign(xdr, key, provider);
+    if (sessionId !== session.current) throw Error("Signing cancelled.");
+    wait("Waiting for Stellar…");
+    return signed;
+  }
+  function signerFor(sessionId: number) {
+    function checkSession() {
+      if (sessionId !== session.current) throw Error("Signing cancelled.");
+    }
+    return async function authorizeWithDialog(xdr: string) {
+      checkSession();
+      if (provider !== "Albedo") {
+        wait("Confirm in " + provider + "…");
+        const signed = await sign(xdr, key, provider);
+        checkSession();
+        wait("Waiting for Stellar…");
+        return signed;
+      }
       // RPC preparation can outlast the browser's transient user activation.
       return new Promise<string>((resolve, reject) => {
         const modal = approval.current!;
@@ -389,25 +485,29 @@ export function App() {
         wait("Ready to sign…");
         modal.showModal();
       }).then((signed) => {
+        checkSession();
         wait("Waiting for Stellar…");
         return signed;
       });
-    }
-    wait("Confirm in " + provider + "…");
-    const signed = await sign(xdr, key, provider);
-    wait("Waiting for Stellar…");
-    return signed;
+    };
   }
   function act(method: string, args: () => ReturnType<typeof idArgs>) {
     if (!allowed) return;
+    const sessionId = session.current;
+    const authorizeWithDialog = signerFor(sessionId);
     stage(undefined);
     void run(async () => {
       wait("Checking transaction…");
-      const tx = await submit(vault, key, method, args(), authorize);
+      const tx = await submit(vault, key, method, args(), authorizeWithDialog);
+      if (sessionId !== session.current) return;
       confirmed(tx);
       if (method === "propose_guardian") nominate("");
       await refresh();
-      if (method === "veto_transfer") {
+      if (
+        sessionId === session.current &&
+        method === "veto_transfer" &&
+        !vetoReported.current
+      ) {
         setReturned(true);
         report("Guardian stopped the transfer. Funds returned to the vault.");
       }
@@ -415,11 +515,12 @@ export function App() {
   }
   function preview() {
     if (!allowed || !s || !n || n > s.available) return;
+    const sessionId = session.current;
     void run(async () => {
       wait("Checking recipient and fee…");
-      if (recipient === s.owner || recipient === vault)
-        throw Error("Choose a different recipient.");
+      if (recipient === vault) throw Error("Choose a different recipient.");
       await checkRecipient(recipient, n);
+      if (sessionId !== session.current) return;
       const tx = await prepareReview(
         vault,
         key,
@@ -429,15 +530,17 @@ export function App() {
       const mode = Array.isArray(tx.outcome) ? tx.outcome[0] : null;
       if (mode !== (hold ? "Queued" : "Instant"))
         throw Error("The allowance changed. Check the transfer again.");
-      if (location.hash !== "#/guardian")
+      if (sessionId === session.current && location.hash !== "#/guardian")
         stage({ ...tx, queued: hold, available: s.available });
     });
   }
   function confirmSend() {
     if (!review || !allowed) return;
+    const sessionId = session.current;
     void run(async () => {
       try {
-        const tx = await review.confirm(authorize);
+        const tx = await review.confirm(authorizeDirect);
+        if (sessionId !== session.current) return;
         confirmed(tx);
         if (review.queued && Array.isArray(review.outcome)) {
           const id = review.outcome[1];
@@ -453,6 +556,11 @@ export function App() {
     });
   }
   const pending = snapshot?.transfers.length ?? 0;
+  useEffect(() => {
+    if (!returned || !pending) return;
+    const timer = window.setTimeout(() => setReturned(false), 2400);
+    return () => clearTimeout(timer);
+  }, [returned, pending, result]);
   const sceneMode =
     returned && result
       ? "returned"

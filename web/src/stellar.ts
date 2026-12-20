@@ -414,6 +414,19 @@ export async function walletFunds(owner: string) {
     throw e;
   }
 }
+export async function waitForWalletFunds(
+  owner: string,
+  ready: (funds: Awaited<ReturnType<typeof walletFunds>>) => boolean,
+  attempts = 6,
+  intervalMs = 850,
+): Promise<Awaited<ReturnType<typeof walletFunds>> | null> {
+  let funds = await walletFunds(owner);
+  for (let attempt = 1; !ready(funds) && attempt < attempts; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+    funds = await walletFunds(owner);
+  }
+  return ready(funds) ? funds : null;
+}
 export async function activate(account: string) {
   addressArgs(account);
   const res = await fetch("https://friendbot.stellar.org/?addr=" + account, {

@@ -1,8 +1,10 @@
+import { setTimeout as delay } from "node:timers/promises";
 import {
   Asset,
   Horizon,
   Keypair,
   Networks,
+  NotFoundError,
   Operation,
   StrKey,
   TransactionBuilder,
@@ -16,6 +18,32 @@ const amount = "5";
 const cooldown = 86400;
 const sendLimit = 10; // Testnet XLM only
 const units = (s) => BigInt(s.replace(".", ""));
+const allowedOrigins = new Set(
+  (process.env.DUR_ALLOWED_ORIGINS || "https://qubrion-stellar.vercel.app")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
+);
+
+async function loadDestinationWithUsdc(address) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    let wallet;
+    try {
+      wallet = await horizon.loadAccount(address);
+    } catch (e) {
+      if (e instanceof NotFoundError || e?.response?.status === 404) {
+        return { error: [409, "Activate your Testnet wallet with XLM first."] };
+      }
+      throw e;
+    }
+    const line = wallet.balances.find(
+      (b) => b.asset_code === "USDC" && b.asset_issuer === usdc.getIssuer(),
+    );
+    if (line) return { line };
+    if (attempt < 3) await delay(800);
+  }
+  return { error: [409, "Enable USDC in your Testnet wallet first."] };
+}
 
 export default async function faucet(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -23,10 +51,7 @@ export default async function faucet(req, res) {
   if (req.method !== "POST") return error(405, "Use POST.");
   if (!req.headers["content-type"]?.startsWith("application/json"))
     return error(415, "Expected JSON.");
-  if (
-    req.headers.origin &&
-    req.headers.origin !== "https://qubrion-stellar.vercel.app"
-  )
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin))
     return error(403, "Use the Dur app.");
   const address = req.body?.address;
   if (typeof address !== "string" || !StrKey.isValidEd25519PublicKey(address))
@@ -39,10 +64,9 @@ export default async function faucet(req, res) {
     if (address === source) return error(400, "Invalid destination.");
     // Fetch the sequence first. Concurrent attempts using this sequence cannot both settle.
     const account = await horizon.loadAccount(source);
-    const wallet = await horizon.loadAccount(address);
-    const line = wallet.balances.find(
-      (b) => b.asset_code === "USDC" && b.asset_issuer === usdc.getIssuer(),
-    );
+    const destination = await loadDestinationWithUsdc(address);
+    if (destination.error) return error(...destination.error);
+    const { line } = destination;
     if (!line?.is_authorized)
       return error(409, "Enable USDC in your Testnet wallet first.");
     if (
