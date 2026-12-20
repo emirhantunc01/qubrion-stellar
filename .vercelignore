@@ -1,0 +1,7 @@
+scripts/testnet/.local/
+.env*
+target/
+test_snapshots/
+.taste-skill/
+web/dist/
+demo.mp4

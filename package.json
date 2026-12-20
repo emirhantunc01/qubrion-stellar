@@ -3,12 +3,33 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "demo": "node demo.mjs"
+    "dev": "vite web",
+    "check:ui": "node scripts/check-ui.mjs",
+    "build": "tsc -p web && vite build web",
+    "rehearse": "node scripts/rehearse.mjs",
+    "demo": "node demo.mjs",
+    "spike": "node scripts/testnet/spike.mjs",
+    "verify": "node scripts/testnet/verify.mjs"
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
-    "@stellar/stellar-sdk": "17.5.0"
+    "@fontsource-variable/geist": "^5.3.1",
+    "@stellar/stellar-sdk": "17.5.0",
+    "@stellar/varial-sdk": "^7.0.0",
+    "buffer": "^6.0.3",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@ffmpeg-installer/ffmpeg": "^1.1.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
   }
 }

@@ -1,0 +1,82 @@
+{
+  "vault": "CCI5CLXNRPPFAKMC4XQGG3XPJG7NNPZ765EIB2RNNS2K2USJ5GTFIX47",
+  "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "recipient": "GBDGQOG6SXBCOIY47LZFI4YWSLLYYFK53FQANC6WH24JYIR55WXU3TOT",
+  "started": "2026-12-20T10:01:31.726Z",
+  "targetSeconds": 30,
+  "runs": [
+    {
+      "number": 1,
+      "status": "PASS",
+      "started": "2026-12-20T10:01:32.809Z",
+      "timings": {
+        "instantPreview": 0.01,
+        "protectedPreview": 1.52,
+        "reviewVisible": 3.88,
+        "queuedInUi": 11.55,
+        "vetoedInUi": 20.15
+      },
+      "send": {
+        "hash": "f2242e938d7eeda7666d2974167e716ed51e63935864be615ad98315be93abfe",
+        "ledger": 6347449,
+        "id": "7"
+      },
+      "videoSeconds": 23.17,
+      "veto": {
+        "hash": "259a66e32577a12375659546e45a7b6ecdc965651547ccd9b21dad9411af8dec",
+        "ledger": 6347451
+      },
+      "available": {
+        "before": "32000000",
+        "during": "20000000",
+        "after": "32000000"
+      },
+      "recipientBalance": {
+        "before": "18000000",
+        "after": "18000000",
+        "delta": "0"
+      },
+      "finished": "2026-12-20T10:01:56.789Z"
+    },
+    {
+      "number": 2,
+      "status": "PASS",
+      "started": "2026-12-20T10:01:57.407Z",
+      "timings": {
+        "instantPreview": 0.01,
+        "protectedPreview": 1.52,
+        "reviewVisible": 3.37,
+        "queuedInUi": 10.54,
+        "vetoedInUi": 15.08
+      },
+      "send": {
+        "hash": "ce65bf10c1330f690cacc50360278aa26aec4c2cfd7abe13a984b8814884ec8f",
+        "ledger": 6347454,
+        "id": "8"
+      },
+      "veto": {
+        "hash": "7243b1742882a88896edf44d8b12e2ebe8939de90759c6a13d62e17f3c272a73",
+        "ledger": 6347455
+      },
+      "available": {
+        "before": "32000000",
+        "during": "20000000",
+        "after": "32000000"
+      },
+      "recipientBalance": {
+        "before": "18000000",
+        "after": "18000000",
+        "delta": "0"
+      },
+      "finished": "2026-12-20T10:02:16.218Z"
+    }
+  ],
+  "status": "PASS",
+  "video": {
+    "file": "demo.mp4",
+    "rehearsal": 1,
+    "width": 1440,
+    "height": 1120
+  },
+  "finished": "2026-12-20T10:02:17.518Z"
+}

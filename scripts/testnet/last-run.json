@@ -1,0 +1,830 @@
+{
+  "qtest": {
+    "started": "2026-12-20T09:36:39.905Z",
+    "wasmHash": "483c6a9edbb86c01cb2fcbf4aa5505e9a341306cfdb6cca92cff752ea9406b97",
+    "status": "PASS",
+    "steps": [
+      {
+        "label": "roles",
+        "result": {
+          "owner": "GAQMD3U6JGJQQSTAPRZJ7CITNBKH4RPMUTBJ7DQPV4227FMRHI4R6Y7J",
+          "guardian": "GDSYLG4ENYLTX3NPQ3KBBXDEH6TTWV44EAH6QOXW76F4MHLF3FSO6PX5",
+          "nextGuardian": "GBGKDMCMSWZVZJA3JRTJWHYTHY233VJMTR6QNTVF5A7XDORQM25DW25A",
+          "recipient": "GB5LJXBUTDO3RMO74SJLAYY3D2GDNRJQCGJN3MAQSN33JIDIL6P262TU",
+          "issuer": "GAGWXUBLOFI5R4PZA6M7QDHLYHRR7RMSC4QE7M3IAC3AFK7SI3IJDBZV",
+          "token": "CCES73MQ3NROT2SXVBW4F35V5SZDFGF4VOEBSO4LMD773OOU72XTLPUZ"
+        }
+      },
+      {
+        "label": "upload",
+        "result": {
+          "hash": "035234bd3e247cb62cd78a69409a8326af2b2e37b2b47b617563d7d471038056",
+          "status": "SUCCESS",
+          "value": "483c6a9edbb86c01cb2fcbf4aa5505e9a341306cfdb6cca92cff752ea9406b97",
+          "ledger": 6347150
+        }
+      },
+      {
+        "label": "deploy",
+        "result": {
+          "hash": "39bdb6f02e32dd85df5d023746703f19276356b53810030c467f52040f0fae96",
+          "status": "SUCCESS",
+          "value": "CCG7HQQJRUXLDKPH4QDKMCO57OHN2S2PCXH7LPUSSEQGCIGF277A5IJG",
+          "ledger": 6347151
+        }
+      },
+      {
+        "label": "vault",
+        "result": "CCG7HQQJRUXLDKPH4QDKMCO57OHN2S2PCXH7LPUSSEQGCIGF277A5IJG"
+      },
+      {
+        "label": "Deposit",
+        "result": {
+          "hash": "cb5ee5882bc89d8c8c9d173933f3a0bea3a6460113eb0182464a36a04f1eaa6b",
+          "status": "SUCCESS",
+          "value": null,
+          "ledger": 6347152
+        }
+      },
+      {
+        "label": "Deposit balances",
+        "result": {
+          "available": "50000000",
+          "locked": "0",
+          "active_ids": [],
+          "vaultBalance": "50000000",
+          "ownerDelta": "-50000000"
+        }
+      },
+      {
+        "label": "Queue rollback payout",
+        "result": {
+          "hash": "36072ae56b9edd2264a35c427c9a91514bece3a788117a693ad046bb03d38efa",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "1"
+          ],
+          "ledger": 6347153
+        }
+      },
+      {
+        "label": "Early execution",
+        "result": {
+          "status": "REJECTED",
+          "error": "HostError: Error(Contract, #12)"
+        }
+      },
+      {
+        "label": "Remove zero-balance recipient trustline",
+        "result": {
+          "hash": "3ebdf4d316efa0d512b89b517c6917fc1be92f46486dd16c8c0f5d5ea9d7d79c",
+          "status": "SUCCESS",
+          "value": null,
+          "ledger": 6347164
+        }
+      },
+      {
+        "label": "Landed SAC payout failure",
+        "result": {
+          "hash": "a8d4dcb460fd5d620f2676e720ec0af90c6e51aaf584e7c9023e17192b1997c5",
+          "status": "FAILED",
+          "value": null,
+          "ledger": 6347165,
+          "operationResult": "invokeHostFunctionTrapped"
+        }
+      },
+      {
+        "label": "Reserve after landed SAC failure",
+        "result": {
+          "available": "43000000",
+          "locked": "7000000",
+          "active_ids": [
+            "1"
+          ],
+          "vaultBalance": "50000000",
+          "receipt": {
+            "amount": "7000000",
+            "created_at": "1797759421",
+            "execute_after": "1797759466",
+            "id": "1",
+            "recipient": "GB5LJXBUTDO3RMO74SJLAYY3D2GDNRJQCGJN3MAQSN33JIDIL6P262TU",
+            "status": [
+              "Pending"
+            ]
+          }
+        }
+      },
+      {
+        "label": "Restore recipient trustline",
+        "result": {
+          "hash": "f25596e14a70c7540893b2eab8d3f92bba5c3af463e9ad213d5fcd0cd0de7a3c",
+          "status": "SUCCESS",
+          "value": null,
+          "ledger": 6347166
+        }
+      },
+      {
+        "label": "Retry rollback payout",
+        "result": {
+          "hash": "6f02cb7ca960ffdee3bb2ab7d36b0b5b29e8ae370c45a09105f3bc0bf7b8d057",
+          "status": "SUCCESS",
+          "value": null,
+          "ledger": 6347167
+        }
+      },
+      {
+        "label": "Retry rollback payout receipt",
+        "result": {
+          "amount": "7000000",
+          "created_at": "1797759421",
+          "execute_after": "1797759466",
+          "id": "1",
+          "recipient": "GB5LJXBUTDO3RMO74SJLAYY3D2GDNRJQCGJN3MAQSN33JIDIL6P262TU",
+          "status": [
+            "Executed"
+          ]
+        }
+      },
+      {
+        "label": "Reject duplicate rollback payout",
+        "result": {
+          "status": "REJECTED",
+          "error": "HostError: Error(Contract, #11)"
+        }
+      },
+      {
+        "label": "Single rollback retry payout",
+        "result": {
+          "id": "1",
+          "recipientDelta": "7000000"
+        }
+      },
+      {
+        "label": "Instant send",
+        "result": {
+          "hash": "039c1541d3745d6207c24f149388dead773c43814577ee77edfa3f2545355b76",
+          "status": "SUCCESS",
+          "value": [
+            "Instant"
+          ],
+          "ledger": 6347168
+        }
+      },
+      {
+        "label": "Split send queues",
+        "result": {
+          "hash": "02a28ac2ad931644ad93095ecc1dadb050ca876d4277399254e02fb231896056",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "2"
+          ],
+          "ledger": 6347169
+        }
+      },
+      {
+        "label": "Split send balances",
+        "result": {
+          "available": "31000000",
+          "locked": "6000000",
+          "active_ids": [
+            "2"
+          ],
+          "recipientDelta": "0",
+          "id": "2"
+        }
+      },
+      {
+        "label": "Queue owner payout",
+        "result": {
+          "hash": "203bc6f6edc769ac60b7163cbd1274251150fe4909b4f376de8f5d32f3f174d0",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "3"
+          ],
+          "ledger": 6347170
+        }
+      },
+      {
+        "label": "Wrong signer cannot veto",
+        "result": {
+          "hash": "858f81fca09d343c4db71456acd13799e630df143ed24d3d40fdb07d600cd0c0",
+          "status": "FAILED",
+          "value": null,
+          "ledger": 6347171,
+          "requiredSigner": "GDSYLG4ENYLTX3NPQ3KBBXDEH6TTWV44EAH6QOXW76F4MHLF3FSO6PX5",
+          "suppliedSigner": "GAQMD3U6JGJQQSTAPRZJ7CITNBKH4RPMUTBJ7DQPV4227FMRHI4R6Y7J",
+          "operationResult": "invokeHostFunctionTrapped"
+        }
+      },
+      {
+        "label": "Queue owner cancellation",
+        "result": {
+          "hash": "a433747c0eaf550fb10de3b0badc23c0a96a4ce31d9c4b0797898cdb4145dd54",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "4"
+          ],
+          "ledger": 6347172
+        }
+      },
+      {
+        "label": "Owner cancellation",
+        "result": {
+          "hash": "30883649c92afb5640ac05b491555a8f98c539cf36b1efae336db59ddb5f2cf5",
+          "status": "SUCCESS",
+          "value": null,
+          "ledger": 6347173
+        }
+      },
+      {
+        "label": "Owner cancellation receipt",
+        "result": {
+          "amount": "1000000",
+          "created_at": "1797759516",
+          "execute_after": "1797759561",
+          "id": "4",
+          "recipient": "GB5LJXBUTDO3RMO74SJLAYY3D2GDNRJQCGJN3MAQSN33JIDIL6P262TU",
+          "status": [
+            "Cancelled"
+          ]
+        }
+      },
+      {
+        "label": "Late guardian veto",
+        "result": {
+          "hash": "400a5a5acaebf91868c0d8be60db5eee9213f72a8126cf744c8e817cf67e5ad3",
+          "status": "SUCCESS",
+          "value": null,
+          "ledger": 6347180
+        }
+      },
+      {
+        "label": "Late guardian veto receipt",
+        "result": {
+          "amount": "6000000",
+          "created_at": "1797759501",
+          "execute_after": "1797759546",
+          "id": "2",
+          "recipient": "GB5LJXBUTDO3RMO74SJLAYY3D2GDNRJQCGJN3MAQSN33JIDIL6P262TU",
+          "status": [
+            "Vetoed"
+          ]
+        }
+      },
+      {
+        "label": "Late veto balances",
+        "result": {
+          "available": "25000000",
+          "locked": "12000000",
+          "active_ids": [
+            "3"
+          ],
+          "released": "6000000",
+          "recipientDelta": "0",
+          "ledgerTimestamp": "1797759551"
+        }
+      },
+      {
+        "label": "Wrong signer cannot execute",
+        "result": {
+          "hash": "81859e3a1ba5789e07797e286bea8298d87e47a23df0e87aebacf94441d4cecf",
+          "status": "FAILED",
+          "value": null,
+          "ledger": 6347181,
+          "requiredSigner": "GAQMD3U6JGJQQSTAPRZJ7CITNBKH4RPMUTBJ7DQPV4227FMRHI4R6Y7J",
+          "suppliedSigner": "GDSYLG4ENYLTX3NPQ3KBBXDEH6TTWV44EAH6QOXW76F4MHLF3FSO6PX5",
+          "operationResult": "invokeHostFunctionTrapped"
+        }
+      },
+      {
+        "label": "Mature owner execution",
+        "result": {
+          "hash": "2ce46d3798f554c7d71b8a2a78dafa20ab6ff403f2fe4f96c2844a0a549e16e3",
+          "status": "SUCCESS",
+          "value": null,
+          "ledger": 6347182
+        }
+      },
+      {
+        "label": "Mature owner execution receipt",
+        "result": {
+          "amount": "12000000",
+          "created_at": "1797759506",
+          "execute_after": "1797759551",
+          "id": "3",
+          "recipient": "GB5LJXBUTDO3RMO74SJLAYY3D2GDNRJQCGJN3MAQSN33JIDIL6P262TU",
+          "status": [
+            "Executed"
+          ]
+        }
+      },
+      {
+        "label": "Mature execution balances",
+        "result": {
+          "available": "25000000",
+          "locked": "0",
+          "active_ids": [],
+          "recipientDelta": "12000000"
+        }
+      },
+      {
+        "label": "Queue transfer before guardian rotation",
+        "result": {
+          "hash": "85a9d208c89f3e24226e1fe21af681b111e53f449fd84ddeb6b484f726057c01",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "5"
+          ],
+          "ledger": 6347183
+        }
+      },
+      {
+        "label": "Propose guardian rotation",
+        "result": {
+          "hash": "86b04e55cd1aa4b38e24c9b9b52a2496d54329d71f16c47413538c421ee7fefb",
+          "status": "SUCCESS",
+          "value": "1",
+          "ledger": 6347184
+        }
+      },
+      {
+        "label": "Guardian rotation proposal",
+        "result": {
+          "effective_after": "1797759696",
+          "id": "1",
+          "new_guardian": "GBGKDMCMSWZVZJA3JRTJWHYTHY233VJMTR6QNTVF5A7XDORQM25DW25A"
+        }
+      },
+      {
+        "label": "Reject early guardian rotation",
+        "result": {
+          "status": "REJECTED",
+          "error": "HostError: Error(Contract, #15)"
+        }
+      },
+      {
+        "label": "Fill queue slot 2",
+        "result": {
+          "hash": "ea39f692d4b11e0d6aa34396141081dec92b8668515af16ce0eebd191116cffd",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "6"
+          ],
+          "ledger": 6347185
+        }
+      },
+      {
+        "label": "Fill queue slot 3",
+        "result": {
+          "hash": "a2742e90d464fdec8013662be03ee47aa82af39ddc7a2917953bda78bcc62d8a",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "7"
+          ],
+          "ledger": 6347186
+        }
+      },
+      {
+        "label": "Fill queue slot 4",
+        "result": {
+          "hash": "c61cb1735e9a425c9a4b0d1a910a4aa3724ad3d4a141454c4d7250d7e18a7570",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "8"
+          ],
+          "ledger": 6347187
+        }
+      },
+      {
+        "label": "Fill queue slot 5",
+        "result": {
+          "hash": "f255743c176bd2ce8aedea921d646544ec03309ee7d737e34a8a9e811bf951df",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "9"
+          ],
+          "ledger": 6347188
+        }
+      },
+      {
+        "label": "Fill queue slot 6",
+        "result": {
+          "hash": "5f02ea82d89063b5d371910939d2793f3dfc5ce2ff79ff0df75150cf3645953c",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "10"
+          ],
+          "ledger": 6347189
+        }
+      },
+      {
+        "label": "Fill queue slot 7",
+        "result": {
+          "hash": "fd7ebbf9d9bf1c40f341af162b934e9791e9ff8a424b1a1543374942c293b042",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "11"
+          ],
+          "ledger": 6347190
+        }
+      },
+      {
+        "label": "Fill queue slot 8",
+        "result": {
+          "hash": "7370009031ff038fb05b52e545727191a79315545d79efea72109db95fef0df9",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "12"
+          ],
+          "ledger": 6347191
+        }
+      },
+      {
+        "label": "Fill queue slot 9",
+        "result": {
+          "hash": "01e7aa6e1b753055f5d12e14214c4f763a7a1a88b11c97f552c69c8023e0f978",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "13"
+          ],
+          "ledger": 6347192
+        }
+      },
+      {
+        "label": "Fill queue slot 10",
+        "result": {
+          "hash": "8cf7dd28cd46a32fa28015fea4583bb2ccb2f92e2ca32fe31649cde2955a4a8c",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "14"
+          ],
+          "ledger": 6347193
+        }
+      },
+      {
+        "label": "Fill queue slot 11",
+        "result": {
+          "hash": "890e0e8c24a8d183807449b92558b73ff2caaf5d0e1cf61f8e7c7e31ea272aaf",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "15"
+          ],
+          "ledger": 6347194
+        }
+      },
+      {
+        "label": "Fill queue slot 12",
+        "result": {
+          "hash": "d40e2813c18acda1d9afffcb4c15d4620476c302d0721a61b36ee564b19a97f3",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "16"
+          ],
+          "ledger": 6347195
+        }
+      },
+      {
+        "label": "Fill queue slot 13",
+        "result": {
+          "hash": "d2088965749cc71927e21e1405d19b9097d423580cd93943e588984a32916d10",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "17"
+          ],
+          "ledger": 6347196
+        }
+      },
+      {
+        "label": "Fill queue slot 14",
+        "result": {
+          "hash": "fd7876dea2d52655f8649783a80b6dd04b8371d8492f14a991a66337df7c304a",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "18"
+          ],
+          "ledger": 6347197
+        }
+      },
+      {
+        "label": "Fill queue slot 15",
+        "result": {
+          "hash": "85cf252cdf307ee6c725d2ce137e876fbc7bf0dccad73570fe1932807e2b9290",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "19"
+          ],
+          "ledger": 6347198
+        }
+      },
+      {
+        "label": "Fill queue slot 16",
+        "result": {
+          "hash": "3555f7bb398dfb0d7d6dcb0bedbb11cb1a009a1e8925af876bcf18c332f0ccc4",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "20"
+          ],
+          "ledger": 6347199
+        }
+      },
+      {
+        "label": "Reject seventeenth active transfer",
+        "result": {
+          "status": "REJECTED",
+          "error": "HostError: Error(Contract, #9)"
+        }
+      },
+      {
+        "label": "Release saturated queue slot",
+        "result": {
+          "hash": "b6336522b12efc0e71fbd97c1d5116d4d5e2efba7cd38e80a93ed3d91741b78d",
+          "status": "SUCCESS",
+          "value": null,
+          "ledger": 6347200
+        }
+      },
+      {
+        "label": "Release saturated queue slot receipt",
+        "result": {
+          "amount": "1000000",
+          "created_at": "1797759651",
+          "execute_after": "1797759696",
+          "id": "20",
+          "recipient": "GB5LJXBUTDO3RMO74SJLAYY3D2GDNRJQCGJN3MAQSN33JIDIL6P262TU",
+          "status": [
+            "Cancelled"
+          ]
+        }
+      },
+      {
+        "label": "Reuse released queue slot",
+        "result": {
+          "hash": "b83aeae7b655d06c2ecb52a9560553d0f9c9d282b45da8f5776577d77b764bfc",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "21"
+          ],
+          "ledger": 6347201
+        }
+      },
+      {
+        "label": "Queue saturation and slot reuse",
+        "result": {
+          "capacity": 16,
+          "freed": "20",
+          "reused": "21"
+        }
+      },
+      {
+        "label": "Apply guardian rotation",
+        "result": {
+          "hash": "02847668a4b6dccd24e8444843bd80076eb4f97ece6077b17f29c3dc1c655fdd",
+          "status": "SUCCESS",
+          "value": null,
+          "ledger": 6347209
+        }
+      },
+      {
+        "label": "Former guardian cannot veto",
+        "result": {
+          "hash": "c536be00cb35f8593234a1b00dfec5f5b24d88973eaaa875a65ee324353c5898",
+          "status": "FAILED",
+          "value": null,
+          "ledger": 6347210,
+          "requiredSigner": "GBGKDMCMSWZVZJA3JRTJWHYTHY233VJMTR6QNTVF5A7XDORQM25DW25A",
+          "suppliedSigner": "GDSYLG4ENYLTX3NPQ3KBBXDEH6TTWV44EAH6QOXW76F4MHLF3FSO6PX5",
+          "operationResult": "invokeHostFunctionTrapped"
+        }
+      },
+      {
+        "label": "New guardian vetoes pre-rotation transfer",
+        "result": {
+          "hash": "e2ad4de084312fd38390327e1c4c7b5ee8b683a985b089bc5fa3376aae212a05",
+          "status": "SUCCESS",
+          "value": null,
+          "ledger": 6347211
+        }
+      },
+      {
+        "label": "New guardian vetoes pre-rotation transfer receipt",
+        "result": {
+          "amount": "1000000",
+          "created_at": "1797759571",
+          "execute_after": "1797759616",
+          "id": "5",
+          "recipient": "GB5LJXBUTDO3RMO74SJLAYY3D2GDNRJQCGJN3MAQSN33JIDIL6P262TU",
+          "status": [
+            "Vetoed"
+          ]
+        }
+      },
+      {
+        "label": "Guardian handoff preserves deadline",
+        "result": {
+          "from": "GDSYLG4ENYLTX3NPQ3KBBXDEH6TTWV44EAH6QOXW76F4MHLF3FSO6PX5",
+          "to": "GBGKDMCMSWZVZJA3JRTJWHYTHY233VJMTR6QNTVF5A7XDORQM25DW25A",
+          "id": "5",
+          "executeAfter": "1797759616"
+        }
+      }
+    ],
+    "vault": "CCG7HQQJRUXLDKPH4QDKMCO57OHN2S2PCXH7LPUSSEQGCIGF277A5IJG",
+    "finished": "2026-12-20T09:41:52.473Z"
+  },
+  "decision": "GO",
+  "usdc": {
+    "started": "2026-12-20T09:37:02.672Z",
+    "wasmHash": "483c6a9edbb86c01cb2fcbf4aa5505e9a341306cfdb6cca92cff752ea9406b97",
+    "status": "PASS",
+    "steps": [
+      {
+        "label": "roles",
+        "result": {
+          "owner": "GASSMVEGOUZ2HLDWPGX56ATF63L2D26WMPXIR72AW4RZFBW6EETD6MPP",
+          "guardian": "GANLLOVEDOB6QA64WGE45GXKPZAKVT4AOWRMKCVKH36XYUF2E2GHLE7E",
+          "nextGuardian": "GDXI3KAO2HIGHDJ7BBI7UZ7Y7S36IDATZR7LBSVK42UZV6RVN43ITPYR",
+          "recipient": "GBDGQOG6SXBCOIY47LZFI4YWSLLYYFK53FQANC6WH24JYIR55WXU3TOT",
+          "issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+          "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+        }
+      },
+      {
+        "label": "upload",
+        "result": {
+          "hash": "e5d2975d44763729c1d2e4fe197e1cecdc3afeccf124a3866c16b6b11c5521bd",
+          "status": "SUCCESS",
+          "value": "483c6a9edbb86c01cb2fcbf4aa5505e9a341306cfdb6cca92cff752ea9406b97",
+          "ledger": 6347154
+        }
+      },
+      {
+        "label": "deploy",
+        "result": {
+          "hash": "df1c2c4c9ffc8af37c27420f709e9904c1f8dbe7708ebd3c15cf48c22688d67d",
+          "status": "SUCCESS",
+          "value": "CCI5CLXNRPPFAKMC4XQGG3XPJG7NNPZ765EIB2RNNS2K2USJ5GTFIX47",
+          "ledger": 6347155
+        }
+      },
+      {
+        "label": "vault",
+        "result": "CCI5CLXNRPPFAKMC4XQGG3XPJG7NNPZ765EIB2RNNS2K2USJ5GTFIX47"
+      },
+      {
+        "label": "Deposit",
+        "result": {
+          "hash": "9beed9609059afe7739cac3dd739d70f262c6a04cb81fc7a01797d3993b8a4e5",
+          "status": "SUCCESS",
+          "value": null,
+          "ledger": 6347156
+        }
+      },
+      {
+        "label": "Deposit balances",
+        "result": {
+          "available": "50000000",
+          "locked": "0",
+          "active_ids": [],
+          "vaultBalance": "50000000",
+          "ownerDelta": "-50000000"
+        }
+      },
+      {
+        "label": "Instant send",
+        "result": {
+          "hash": "19eca776b75fb495a14a5fb78b1b9851c0fe135020ccf69bebb3ece292528f8b",
+          "status": "SUCCESS",
+          "value": [
+            "Instant"
+          ],
+          "ledger": 6347158
+        }
+      },
+      {
+        "label": "Split send queues",
+        "result": {
+          "hash": "69bb62f11c5fe248708871fe85c709977f520825d8782a8647e787b31fbb3760",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "1"
+          ],
+          "ledger": 6347159
+        }
+      },
+      {
+        "label": "Split send balances",
+        "result": {
+          "available": "38000000",
+          "locked": "6000000",
+          "active_ids": [
+            "1"
+          ],
+          "recipientDelta": "0",
+          "id": "1"
+        }
+      },
+      {
+        "label": "Queue owner payout",
+        "result": {
+          "hash": "f529b813b00933325408da54887254fa06b54f6fbe2520e6ce266d3f3415e36f",
+          "status": "SUCCESS",
+          "value": [
+            "Queued",
+            "2"
+          ],
+          "ledger": 6347160
+        }
+      },
+      {
+        "label": "Late guardian veto",
+        "result": {
+          "hash": "d7f6aa8f6cc89b1a0dbe25e25f152a5ce148a6b527514dad524f2014fdd6773c",
+          "status": "SUCCESS",
+          "value": null,
+          "ledger": 6347170
+        }
+      },
+      {
+        "label": "Late guardian veto receipt",
+        "result": {
+          "amount": "6000000",
+          "created_at": "1797759451",
+          "execute_after": "1797759496",
+          "id": "1",
+          "recipient": "GBDGQOG6SXBCOIY47LZFI4YWSLLYYFK53FQANC6WH24JYIR55WXU3TOT",
+          "status": [
+            "Vetoed"
+          ]
+        }
+      },
+      {
+        "label": "Late veto balances",
+        "result": {
+          "available": "32000000",
+          "locked": "12000000",
+          "active_ids": [
+            "2"
+          ],
+          "released": "6000000",
+          "recipientDelta": "0",
+          "ledgerTimestamp": "1797759501"
+        }
+      },
+      {
+        "label": "Mature owner execution",
+        "result": {
+          "hash": "ff59a5d1e30a236bfa30c2600d7c9d7b2def621547e3e84994ed40deef451b76",
+          "status": "SUCCESS",
+          "value": null,
+          "ledger": 6347171
+        }
+      },
+      {
+        "label": "Mature owner execution receipt",
+        "result": {
+          "amount": "12000000",
+          "created_at": "1797759456",
+          "execute_after": "1797759501",
+          "id": "2",
+          "recipient": "GBDGQOG6SXBCOIY47LZFI4YWSLLYYFK53FQANC6WH24JYIR55WXU3TOT",
+          "status": [
+            "Executed"
+          ]
+        }
+      },
+      {
+        "label": "Mature execution balances",
+        "result": {
+          "available": "32000000",
+          "locked": "0",
+          "active_ids": [],
+          "recipientDelta": "12000000"
+        }
+      }
+    ],
+    "vault": "CCI5CLXNRPPFAKMC4XQGG3XPJG7NNPZ765EIB2RNNS2K2USJ5GTFIX47",
+    "finished": "2026-12-20T09:38:32.369Z"
+  }
+}
