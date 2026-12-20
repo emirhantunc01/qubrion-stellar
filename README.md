@@ -1,12 +1,30 @@
 # Dur · A family USDC vault on Stellar
 
-[Open the live app](https://qubrion-stellar.vercel.app/) · [Download the English demo (MP4, 2 min 25 s)](https://raw.githubusercontent.com/emirhantunc01/qubrion-stellar/dur/Dur-Albedo-Testnet-EN.mp4) · [View the transaction evidence](./Dur-Testnet-evidence.json)
+[Open the live app](https://qubrion-stellar.vercel.app/) · [Download the English demo (MP4, 2 min 25 s)](https://raw.githubusercontent.com/emirhantunc01/qubrion-stellar/dur/Dur-Albedo-Testnet-EN.mp4) · [Demo receipts](./Dur-Testnet-evidence.json) · [Live retest receipts](./Dur-Testnet-retest.json)
 
 Dur means *stop* in Turkish. Small payments go through immediately. When a payment exceeds the remaining allowance, the vault holds it so a trusted guardian has time to intervene. Only the owner can release the funds. The guardian can stop a pending transfer but cannot spend or redirect it.
 
 **Stellar Testnet only.** The app uses test XLM and Circle Testnet USDC. The recorded accounts were created for the demo. Use your own Testnet accounts to sign transactions.
 
-## What happened in the live demo
+## Live retest · 2026-12-20
+
+We tested [build 5d058d0](https://github.com/emirhantunc01/qubrion-stellar/commit/5d058d0b733e38fbbd54a0127627834527cda49c) on the deployed app with two fresh Albedo accounts and a separate recipient. All seven transactions succeeded. The guardian stopped the second payment **10 seconds** after it entered the queue. Both views showed the funds returning to the vault.
+
+[View the seven receipts](./Dur-Testnet-retest.json) · [Inspect the retest vault](https://qubrion-stellar.vercel.app/?vault=CBIGKYYOWK3WTMVFM72NMOMCKHDQRP2WY4SB2SSACKL7OBXJWSKFKS36) · [Open the guardian view](https://qubrion-stellar.vercel.app/?vault=CBIGKYYOWK3WTMVFM72NMOMCKHDQRP2WY4SB2SSACKL7OBXJWSKFKS36#/guardian)
+
+| Action | Testnet ledger | Available USDC | Locked USDC | Recipient USDC |
+| --- | ---: | ---: | ---: | ---: |
+| Create vault and assign guardian | [6349930](https://stellar.expert/explorer/testnet/tx/c24e4d9fe34689f130138883918ef453c27385ba38f216a02ad7d11e9ab78041) | 0.00 | 0.00 | 0.00 |
+| Enable USDC | [6349931](https://stellar.expert/explorer/testnet/tx/529a0517812eda86e4d17cf3decdac46f9f53987c260da178cdabc8e00fdc0ec) | 0.00 | 0.00 | 0.00 |
+| Claim 5.00 USDC | [6349932](https://stellar.expert/explorer/testnet/tx/8496072554cbf6da17033ebbc80e614911f4482e928ccadb241057769cdf3bf5) | 0.00 | 0.00 | 0.00 |
+| Deposit 3.20 USDC | [6349934](https://stellar.expert/explorer/testnet/tx/90eca37d9eae30ebdeab9d27a7408cd4784fc6af6510379986304923eab4aa33) | 3.20 | 0.00 | 0.00 |
+| Send 0.50 USDC instantly | [6349937](https://stellar.expert/explorer/testnet/tx/d15a0b2a7b3a7aa0e04ad70e7b0590f9197eed860d7a9377420b9386cb95a8aa) | 2.70 | 0.00 | 0.50 |
+| Hold 1.20 USDC | [6349939](https://stellar.expert/explorer/testnet/tx/270a1f94b64fc04151d4f6c25e8e682af51f185511983b078c2e9587493b2946) | 1.50 | 1.20 | 0.50 |
+| Guardian stops transfer #1 | [6349941](https://stellar.expert/explorer/testnet/tx/ad57d41ec13d8696a68ac178363f9c56d877dc645c743968bbd05f58209f5ee4) | 2.70 | 0.00 | 0.50 |
+
+Of the 5.00 test USDC claimed, 1.80 remained in the owner's wallet, 2.70 remained in the vault and 0.50 reached the recipient. The contract marked transfer #1 as `Vetoed`.
+
+## Recorded demo
 
 Two new Albedo accounts took the roles of owner and guardian. A separate recipient received the first payment. The guardian stopped the second payment **10 seconds after it entered the queue**. The recipient's balance stayed at 0.50 USDC and the owner regained access to the full 1.20 USDC on hold.
 
