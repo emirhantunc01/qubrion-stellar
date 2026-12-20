@@ -322,6 +322,9 @@ export function Vault({ mode }: { mode: Mode }) {
             </span>
             <button
               aria-label="Reset view"
+              onPointerUp={(e) => {
+                if (e.pointerType === "touch") controller.current?.reset();
+              }}
               onClick={() => controller.current?.reset()}
             >
               <Box />

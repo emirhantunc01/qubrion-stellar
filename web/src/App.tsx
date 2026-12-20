@@ -9,6 +9,8 @@ import {
   Hand,
   ShieldCheck,
   Wallet,
+  Globe,
+  X,
   Zap,
   ArrowRight,
   Pencil,
@@ -29,7 +31,7 @@ import {
   addressArgs,
   idArgs,
 } from "./stellar";
-import { connect, sign } from "./wallet";
+import { connect, sign, type Provider } from "./wallet";
 
 const params = new URLSearchParams(location.search);
 const vault = params.get("vault") || import.meta.env.VITE_VAULT;
@@ -58,6 +60,10 @@ export function App() {
   const [guardian, role] = useState(location.hash === "#/guardian");
   const [snapshot, update] = useState<Snapshot>();
   const [offline, fail] = useState("");
+  const chooser = useRef<HTMLDialogElement>(null);
+  const approval = useRef<HTMLDialogElement>(null);
+  const signAction = useRef<(() => void) | null>(null);
+  const [provider, setProvider] = useState<Provider>("Albedo");
   const [key, setKey] = useState("");
   const [busy, wait] = useState("");
   const [error, warn] = useState("");
@@ -131,6 +137,8 @@ export function App() {
         timer = window.setTimeout(poll, previous.current.length ? 1800 : 3500);
     }
     function route() {
+      approval.current?.close("cancel");
+      chooser.current?.close();
       stage(undefined);
       report("");
       setPractice("idle");
@@ -211,11 +219,42 @@ export function App() {
   }
   function login() {
     stage(undefined);
-    void run(async () => setKey(await connect()));
+    warn("");
+    chooser.current?.showModal();
+  }
+  function choose(wallet: Provider) {
+    chooser.current?.close();
+    void run(async () => {
+      const account = await connect(wallet);
+      setProvider(wallet);
+      setKey(account);
+      setPractice("idle");
+    });
   }
   async function authorize(xdr: string) {
-    wait("Confirm in Varial…");
-    const signed = await sign(xdr, key);
+    if (provider === "Albedo" && !review) {
+      // RPC preparation can outlast the browser's transient user activation.
+      return new Promise<string>((resolve, reject) => {
+        const modal = approval.current!;
+        modal.returnValue = "cancel";
+        modal.onclose = () => {
+          if (signAction.current) reject(new Error("Signing cancelled."));
+          signAction.current = null;
+        };
+        signAction.current = () => {
+          signAction.current = null;
+          wait("Confirm in Albedo…");
+          sign(xdr, key, provider).then(resolve, reject);
+        };
+        wait("Ready to sign…");
+        modal.showModal();
+      }).then((signed) => {
+        wait("Waiting for Stellar…");
+        return signed;
+      });
+    }
+    wait("Confirm in " + provider + "…");
+    const signed = await sign(xdr, key, provider);
     wait("Waiting for Stellar…");
     return signed;
   }
@@ -279,6 +318,17 @@ export function App() {
           : pending && !value
             ? "protected"
             : mode;
+  useEffect(() => {
+    if (
+      guardian &&
+      (practice !== "idle" || sceneMode === "returned") &&
+      matchMedia("(max-width: 850px)").matches
+    ) {
+      document
+        .querySelector(".visual")
+        ?.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  }, [guardian, practice, sceneMode]);
   const transfers =
     snapshot &&
     s &&
@@ -327,6 +377,70 @@ export function App() {
     ));
   return (
     <div className="app">
+      <dialog ref={chooser} aria-labelledby="wallet-title">
+        <div className="row">
+          <h2 id="wallet-title">{key ? "Switch wallet" : "Connect wallet"}</h2>
+          <button
+            aria-label="Close wallet options"
+            onClick={() => chooser.current?.close()}
+          >
+            <X />
+          </button>
+        </div>
+        <p>
+          Stellar Testnet · Only the vault owner or guardian can approve their
+          own actions.
+        </p>
+        <button
+          className="provider"
+          data-testid="albedo"
+          onClick={() => choose("Albedo")}
+        >
+          <Globe />
+          <span>
+            Albedo<small>Open in browser · No extension needed</small>
+          </span>
+          <ArrowRight />
+        </button>
+        <button
+          className="provider"
+          data-testid="varial"
+          onClick={() => choose("Varial")}
+        >
+          <Wallet />
+          <span>
+            Varial<small>Use the browser extension</small>
+          </span>
+          <ArrowRight />
+        </button>
+        {key && (
+          <button
+            onClick={() => {
+              setKey("");
+              chooser.current?.close();
+            }}
+          >
+            Disconnect {provider}
+          </button>
+        )}
+      </dialog>
+      <dialog ref={approval} aria-label="Confirm signing">
+        <form method="dialog">
+          <h2>Sign with Albedo</h2>
+          <p>
+            Review this Stellar Testnet transaction in your wallet before
+            signing.
+          </p>
+          <button
+            className="primary"
+            value="sign"
+            onClick={() => signAction.current?.()}
+          >
+            Open Albedo <ArrowRight />
+          </button>
+          <button value="cancel">Cancel</button>
+        </form>
+      </dialog>
       <header>
         <div className="brand">
           <img src="./dur.svg" alt="" width={30} />
@@ -347,7 +461,7 @@ export function App() {
           className="wallet"
           data-testid="connect"
           disabled={!!busy}
-          title={key || "Connect Varial"}
+          title={key || "Choose a wallet"}
           onClick={login}
         >
           {key ? <Identicon address={key} /> : <Wallet size={17} />}
@@ -385,9 +499,7 @@ export function App() {
             )}
             {!s && !offline && <p>Reading the vault from Stellar…</p>}
             {key && required && key !== required && (
-              <aside>
-                Read only. Switch Varial to {short(required)} and reconnect.
-              </aside>
+              <aside>Read only. Reconnect with {short(required)}.</aside>
             )}
             {error && <aside>{error}</aside>}
             {busy && (
@@ -623,7 +735,12 @@ export function App() {
                     vault. You can never withdraw or redirect funds.
                   </p>
                   {!pending && (
-                    <div className="empty">
+                    <div
+                      className={
+                        "empty" +
+                        (practice !== "idle" && !key ? " practicing" : "")
+                      }
+                    >
                       <Shield size={34} />
                       <h2>No pending transfers</h2>
                       <p>New protected transfers will appear here.</p>

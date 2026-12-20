@@ -686,3 +686,72 @@ article .row button {
     animation: none;
   }
 }
+dialog {
+  border: var(--rule);
+  border-radius: 20px;
+  background: #e6eef9;
+  color: inherit;
+  padding: 1.3rem;
+  width: min(92vw, 24rem);
+  box-shadow: 0 22px 90px #10274033;
+}
+dialog::backdrop {
+  background: #101e3566;
+}
+dialog h2 {
+  margin: 0;
+}
+dialog p {
+  margin: 0.65rem 0 1.2rem;
+}
+.provider {
+  width: 100%;
+  text-align: left;
+  border-top: var(--rule);
+  padding: 1rem 0.15rem;
+  justify-content: flex-start;
+  color: inherit;
+}
+.provider small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  margin-top: 0.24rem;
+}
+.provider svg:last-child {
+  margin-left: auto;
+  width: 1.15rem;
+}
+.controls button {
+  touch-action: manipulation;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+@media (max-width: 850px) {
+  .guardian .sheet:has(.practicing) > p,
+  .practicing > svg,
+  .practicing > h2,
+  .practicing > p {
+    display: none;
+  }
+  .practicing {
+    padding: 0.3rem 0 1rem;
+  }
+  .practice p {
+    margin: 0.5rem 0;
+  }
+  .practice button {
+    min-height: 46px;
+  }
+}
+@media (orientation: portrait) {
+  .scene.expanded:before {
+    top: calc(49% + 32vw);
+    height: 11vw;
+    bottom: auto;
+  }
+  .scene.expanded .controls {
+    bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}

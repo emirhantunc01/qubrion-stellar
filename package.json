@@ -15,6 +15,7 @@
     "node": ">=22"
   },
   "dependencies": {
+    "@albedo-link/intent": "^0.13.0",
     "@fontsource-variable/geist": "^5.3.1",
     "@stellar/stellar-sdk": "17.5.0",
     "@stellar/varial-sdk": "^7.0.0",

@@ -26,14 +26,23 @@ const VIEWPORT = { width: 720, height: 1120 };
 const AMOUNT = 12_000_000n;
 const AVAILABLE = 32_000_000n;
 const SAC = usdc.contractId(Networks.TESTNET);
-const report = JSON.parse(await readFile(new URL("./testnet/last-run.json", import.meta.url)));
+const report = JSON.parse(
+  await readFile(new URL("./testnet/last-run.json", import.meta.url)),
+);
 const vault = report.usdc?.vault;
 assert.equal(report.decision, "GO");
 assert.equal(report.usdc.status, "PASS");
-assert.ok(StrKey.isValidContract(vault), "Expected a Testnet vault in the acceptance report");
-const roleReport = report.usdc.steps.find(({ label }) => label === "roles")?.result;
+assert.ok(
+  StrKey.isValidContract(vault),
+  "Expected a Testnet vault in the acceptance report",
+);
+const roleReport = report.usdc.steps.find(
+  ({ label }) => label === "roles",
+)?.result;
 assert.equal(roleReport?.token, SAC);
-const keys = JSON.parse(await readFile(new URL(`./testnet/.local/${vault}.json`, import.meta.url)));
+const keys = JSON.parse(
+  await readFile(new URL(`./testnet/.local/${vault}.json`, import.meta.url)),
+);
 const owner = Keypair.fromSecret(keys.owner);
 const guardian = Keypair.fromSecret(keys.guardian);
 const recipient = Keypair.fromSecret(keys.recipient).publicKey();
@@ -54,12 +63,17 @@ const evidence = {
 const save = () =>
   writeFile(
     evidenceFile,
-    JSON.stringify(evidence, (_, value) => (typeof value === "bigint" ? value.toString() : value), 2) +
-      "\n",
+    JSON.stringify(
+      evidence,
+      (_, value) => (typeof value === "bigint" ? value.toString() : value),
+      2,
+    ) + "\n",
   );
 const state = () => read(owner, vault, "get_vault_state");
-const recipientBalance = () => read(owner, SAC, "balance", [Address.fromString(recipient).toScVal()]);
-const transfer = (id) => read(owner, vault, "get_transfer", [nativeToScVal(id, { type: "u64" })]);
+const recipientBalance = () =>
+  read(owner, SAC, "balance", [Address.fromString(recipient).toScVal()]);
+const transfer = (id) =>
+  read(owner, vault, "get_transfer", [nativeToScVal(id, { type: "u64" })]);
 
 function guardedSign(signer, permit, encoded, account, network) {
   assert.equal(network, Networks.TESTNET);
@@ -81,8 +95,14 @@ function guardedSign(signer, permit, encoded, account, network) {
   assert.deepEqual(call.args.map(scValToNative), permit.args);
   for (const entry of operation.auth ?? []) {
     assert.equal(entry.credentials.type, "sorobanCredentialsSourceAccount");
-    assert.equal(entry.rootInvocation.function.type, "sorobanAuthorizedFunctionTypeContractFn");
-    assert.equal(entry.rootInvocation.function.value.toXdr("base64"), call.toXdr("base64"));
+    assert.equal(
+      entry.rootInvocation.function.type,
+      "sorobanAuthorizedFunctionTypeContractFn",
+    );
+    assert.equal(
+      entry.rootInvocation.function.value.toXdr("base64"),
+      call.toXdr("base64"),
+    );
     assert.equal(entry.rootInvocation.subInvocations.length, 0);
   }
   tx.sign(signer);
@@ -92,16 +112,19 @@ function guardedSign(signer, permit, encoded, account, network) {
 
 async function addWallet(page, signer, getPermit) {
   const address = signer.publicKey();
-  await page.exposeBinding("__durRehearsalSign", ({ frame }, encoded, account, network) => {
-    assert.equal(frame, page.mainFrame());
-    assert.equal(new URL(frame.url()).origin, ORIGIN);
-    try {
-      return guardedSign(signer, getPermit(), encoded, account, network);
-    } catch (error) {
-      console.error("Rehearsal signing rejected:", error.message);
-      throw new Error("Rehearsal signing policy rejected the transaction");
-    }
-  });
+  await page.exposeBinding(
+    "__durRehearsalSign",
+    ({ frame }, encoded, account, network) => {
+      assert.equal(frame, page.mainFrame());
+      assert.equal(new URL(frame.url()).origin, ORIGIN);
+      try {
+        return guardedSign(signer, getPermit(), encoded, account, network);
+      } catch (error) {
+        console.error("Rehearsal signing rejected:", error.message);
+        throw new Error("Rehearsal signing policy rejected the transaction");
+      }
+    },
+  );
   await page.addInitScript(
     ({ address, networkPassphrase }) => {
       window.addEventListener("message", async ({ source, origin, data }) => {
@@ -193,7 +216,10 @@ function capture(directory, pages) {
           `duration ${(Math.max(1, (frames[i + 1] ?? end) - at) / 1000).toFixed(4)}`,
         ]);
         entries.push(`file '${side}-${frames.length - 1}.jpg'`);
-        return writeFile(join(directory, `${side}.txt`), entries.join("\n") + "\n");
+        return writeFile(
+          join(directory, `${side}.txt`),
+          entries.join("\n") + "\n",
+        );
       }),
     );
     return (end - started) / 1000;
@@ -253,8 +279,12 @@ function encode(directory) {
 const within = (page, id, text) =>
   page.getByTestId(id).filter({ hasText: text }).waitFor({ timeout: 45_000 });
 const balances = (page, available, locked) =>
-  Promise.all([within(page, "available", available), within(page, "locked", locked)]);
-const metric = (started) => Number(((performance.now() - started) / 1000).toFixed(2));
+  Promise.all([
+    within(page, "available", available),
+    within(page, "locked", locked),
+  ]);
+const metric = (started) =>
+  Number(((performance.now() - started) / 1000).toFixed(2));
 
 async function landed(permit) {
   assert.ok(permit.signed, "The browser did not sign the expected transaction");
@@ -275,7 +305,10 @@ let ownerPermit;
 let guardianPermit;
 
 async function rehearse(ownerPage, guardianPage, run, firstCapture) {
-  const [before, beforeBalance] = await Promise.all([state(), recipientBalance()]);
+  const [before, beforeBalance] = await Promise.all([
+    state(),
+    recipientBalance(),
+  ]);
   assert.equal(before.owner, owner.publicKey());
   assert.equal(before.guardian, guardian.publicKey());
   assert.equal(before.token, SAC);
@@ -283,7 +316,10 @@ async function rehearse(ownerPage, guardianPage, run, firstCapture) {
   assert.equal(before.locked, 0n);
   assert.deepEqual(before.active_ids, []);
   await balances(ownerPage, /3\.20/, /0\.00/);
-  assert.equal(await ownerPage.getByTestId("recipient").inputValue(), recipient);
+  assert.equal(
+    await ownerPage.getByTestId("recipient").inputValue(),
+    recipient,
+  );
   const started = performance.now();
   const stopRecording = firstCapture?.();
   run.started = new Date().toISOString();
@@ -327,7 +363,9 @@ async function rehearse(ownerPage, guardianPage, run, firstCapture) {
     await guardianPage.getByTestId("stop").click();
     await Promise.all([
       balances(ownerPage, /3\.20/, /0\.00/),
-      guardianPage.getByTestId("stop").waitFor({ state: "hidden", timeout: 45_000 }),
+      guardianPage
+        .getByTestId("stop")
+        .waitFor({ state: "hidden", timeout: 45_000 }),
     ]);
     run.timings.vetoedInUi = metric(started);
     await Promise.all(
@@ -337,7 +375,8 @@ async function rehearse(ownerPage, guardianPage, run, firstCapture) {
     );
     run.timings.refundShown = metric(started);
     await delay(3_000);
-    if (stopRecording) run.videoSeconds = Number((await stopRecording()).toFixed(2));
+    if (stopRecording)
+      run.videoSeconds = Number((await stopRecording()).toFixed(2));
     const [veto, restored, afterBalance, receipt] = await Promise.all([
       landed(guardianPermit),
       state(),
@@ -376,12 +415,15 @@ async function rehearse(ownerPage, guardianPage, run, firstCapture) {
     if (guardianPermit?.signed) run.veto ??= guardianPermit.signed;
     ownerPermit = undefined;
     guardianPermit = undefined;
-    if (stopRecording && run.videoSeconds === undefined) await stopRecording().catch(() => {});
+    if (stopRecording && run.videoSeconds === undefined)
+      await stopRecording().catch(() => {});
   }
 }
 
 const tempRoot = await realpath(tmpdir());
-const directory = await realpath(await mkdtemp(join(tempRoot, "dur-rehearsal-")));
+const directory = await realpath(
+  await mkdtemp(join(tempRoot, "dur-rehearsal-")),
+);
 assert.equal(dirname(directory), tempRoot);
 assert.ok(basename(directory).startsWith("dur-rehearsal-"));
 let browser, site;
@@ -409,10 +451,17 @@ try {
     addWallet(ownerPage, owner, () => ownerPermit),
     addWallet(guardianPage, guardian, () => guardianPermit),
   ]);
-  await Promise.all([ownerPage.goto(`${ORIGIN}/#/`), guardianPage.goto(`${ORIGIN}/#/guardian`)]);
+  await Promise.all([
+    ownerPage.goto(`${ORIGIN}/#/`),
+    guardianPage.goto(`${ORIGIN}/#/guardian`),
+  ]);
   await Promise.all([
     ownerPage.getByTestId("connect").click(),
     guardianPage.getByTestId("connect").click(),
+  ]);
+  await Promise.all([
+    ownerPage.getByTestId("varial").click(),
+    guardianPage.getByTestId("varial").click(),
   ]);
   evidence.status = "RUNNING";
   await save();
