@@ -1,55 +1,108 @@
-# Dur — Guardian-Veto Timelock Vault on Stellar / Soroban
+# Dur · A family USDC vault on Stellar
 
-> **Build Your Bridge Hackathon** (Official Deadline: **Dec 20, 2026** · Internal Freeze: **Dec 19, 2026**)
-> **Active Focus (`dur` branch):** **Dur** (*"Stop"* in Turkish) — *"Dur lets families send everyday USDC remittances instantly on Stellar while giving a trusted guardian time to stop a larger payment if a scammer pressures someone to send it."*
+[Open the live app](https://qubrion-stellar.vercel.app/) · [Download the English demo (MP4, about 90 seconds)](https://raw.githubusercontent.com/emirhantunc01/qubrion-stellar/dur/Dur-Albedo-Testnet-EN.mp4) · [View the transaction evidence](./Dur-Testnet-evidence.json)
 
----
+Dur means *stop* in Turkish. Small payments go through immediately. When a payment exceeds the remaining allowance, the vault holds it so a trusted guardian has time to intervene. Only the owner can release the funds. The guardian can stop a pending transfer but cannot spend or redirect it.
 
-**Testnet GO · 20 December 2026** — Both acceptance runs passed with the same 68,800-byte Wasm. The verifier matched 47 transaction receipts against Stellar Testnet. [Watch the silent side-by-side demo](./demo.mp4) · [Acceptance evidence](./scripts/testnet/last-run.json) · [Browser rehearsal evidence](./scripts/rehearsal.json)
+**Stellar Testnet only.** The app uses test XLM and Circle Testnet USDC. The recorded accounts were created for the demo. Use your own Testnet accounts to sign transactions.
 
-## Run the demo
+## What happened in the live demo
 
-Use Node 22.12+ and npm. Run `npm ci` and `npm run dev`. Open [Owner](http://localhost:5173/#/) and [Guardian](http://localhost:5173/#/guardian) side by side. Both screens can read the recorded USDC deployment without a wallet, while it remains on Testnet. The contract only accepts signatures from its configured roles. Use separate browser profiles with Varial (formerly Freighter) set to Stellar Testnet for manual signing. For another Dur vault, append `?vault=CONTRACT_ID` before the hash on both URLs.
+Two new Albedo accounts took the roles of owner and guardian. A separate recipient received the first payment. The guardian stopped the second payment **10 seconds after it entered the queue**. The recipient's balance stayed at 0.50 USDC and the owner regained access to the full 1.20 USDC on hold.
 
-Try the [interactive preview](./plans/dur/MOTION-UX.md) before connecting. Choose either suggested amount to see the projected route. The dashed preview moves no money. With an empty queue, a disconnected guardian can select **See how STOP works** and **Simulate STOP** to practice a return locally. A real pending transfer takes priority over practice.
+[Watch or download the recording](./Dur-Albedo-Testnet-EN.mp4) · [Inspect the recorded vault](https://qubrion-stellar.vercel.app/?vault=CDESN5TGGUJPSVNBYTJ4PQX3A3RYLAIWTZEV4VG52DJXPS5NFDU4Q64Y) · [Open its guardian view](https://qubrion-stellar.vercel.app/?vault=CDESN5TGGUJPSVNBYTJ4PQX3A3RYLAIWTZEV4VG52DJXPS5NFDU4Q64Y#/guardian)
 
-1. Preview 0.50 USDC with a fresh 1.00 allowance, then change the amount to 1.20. The protected preview uses QueueOnly, so an allowance reset during signing cannot make it instant.
-2. Choose **Review transfer**. Check the full address, USDC available after the transfer, new hold, immediate recipient amount and XLM fee cap. Sign as owner within 90 seconds. Available falls from 3.20 to 2.00 and 1.20 moves to Locked. The guardian sees the request.
-3. Sign **STOP TRANSFER** as guardian. Available returns to 3.20. The recipient gets nothing. After the 45-second demo hold the owner can execute manually. There is no automatic payout, and veto remains possible until execution.
+| Action | Testnet ledger | Available USDC | Locked USDC | Recipient USDC |
+| --- | ---: | ---: | ---: | ---: |
+| Create the vault and assign the guardian | [6348540](https://stellar.expert/explorer/testnet/tx/4f6d4fa27a17975f188ab39d2b01bddcc9397048acc0cd70a808c09d99e8aac3) | — | — | — |
+| Enable Circle USDC | [6348542](https://stellar.expert/explorer/testnet/tx/b90554dbf56e453110b5af8afda3ed8f2100bebdf3560a7a408ca453853730a5) | — | — | — |
+| Claim 5.00 test USDC | [6348543](https://stellar.expert/explorer/testnet/tx/5df6b63a5c72b2855f00886830ba1980802fb9fa30dde44a8e95a75f3cc62a12) | — | — | — |
+| Deposit 3.20 USDC | [6348545](https://stellar.expert/explorer/testnet/tx/11ae26071580e6e17019492c281301e377ccdfed88314a8e7a79df38fd1fc476) | 3.20 | 0.00 | 0.00 |
+| Send 0.50 USDC instantly | [6348549](https://stellar.expert/explorer/testnet/tx/db9da92ba2a3078d9169c8299d4a63b9d7c7884b65fa72af1cfe88c723b8e2d3) | 2.70 | 0.00 | 0.50 |
+| Hold 1.20 USDC | [6348552](https://stellar.expert/explorer/testnet/tx/f2f3d0870edb021bcbc117ce19d0bf62b7815584791eec90dcd9f2012dc16c0b) | 1.50 | 1.20 | 0.50 |
+| Stop transfer #1 | [6348554](https://stellar.expert/explorer/testnet/tx/1ab1d946a6534194999cb8790271055dd9d7809bb7187e0576ed125c330f0aac) | 2.70 | 0.00 | 0.50 |
 
-Run `npm run build` for a static HTTPS deployment. Publish only the contents of `web/dist/`. The bundle has no backend or private keys. A Testnet reset or expired deployment requires fresh acceptance runs and a rebuild.
+Each ledger link opens the corresponding transaction. The [JSON report](./Dur-Testnet-evidence.json) includes public addresses, transaction hashes, ledger timestamps, contract arguments and balance checks. Contract amounts use seven decimal places, so `12000000` represents 1.20 USDC. The 10 seconds are the difference between the two ledger timestamps. The video uses English captions, shortens network waits and omits password and recovery screens.
 
-Run `npm run check:ui` after building for read-only checks of both roles at 320, 390, 720 and 1440 CSS pixels.
+## Try it yourself
 
-### Browser evidence
+1. **Connect two wallets.** Open [Dur](https://qubrion-stellar.vercel.app/) in two browser profiles. Choose **Connect wallet → Albedo** in each and create separate accounts. Varial is also supported. Choose **Get test XLM** for each new account to cover network fees.
+2. **Create a vault.** Copy the guardian's public Stellar address into the owner's **Guardian address** field. Check the address, choose **Create vault**, then approve in the owner's wallet. Reconnecting the same owner from the home page finds the same personal vault.
+3. **Get test USDC.** Select **Get 5 test USDC**. On first use, approve the USDC trustline in your wallet. The sponsored payment goes to the wallet, once per address every 24 hours, subject to Testnet liquidity and sponsor funds.
+4. **Deposit and share.** Enter 3.20 and select **Deposit into vault**. Approve the transaction. Open **Guardian link** and share the link with the assigned guardian. The guardian connects their own account on that page.
+5. **Send a payment.** Use an activated recipient with a USDC trustline. Select **Send USDC**, enter the recipient and amount, review the full address and fee cap, then sign. Try 0.50 USDC followed by 1.20 USDC.
+6. **Stop the second payment.** The guardian selects **STOP TRANSFER** and signs. Both screens show the returned balance and the 3D vault closes.
 
-The two consecutive Chrome runs used separate browser contexts, the real Varial SDK, and a **test-only extension bridge** with local Testnet signers. No installed extension or human confirmation time was measured. Both transfers and both vetoes landed on Testnet. The recipient stayed at 1.80 USDC.
+### Vault rules
 
-| Run | Queue | STOP | UI completion |
-| --- | --- | --- | --- |
-| 1 | [Ledger 6347729](https://stellar.expert/explorer/testnet/tx/21721ac2d6589b0e64efcb5597a0e126c638163f26e254d6e23f1309a792d129) | [Ledger 6347731](https://stellar.expert/explorer/testnet/tx/fbfd0654c250f2f34f91839b36c01f972656e9c3a71431e83d437cf3cee3ffbe) | 23.69 s |
-| 2 | [Ledger 6347734](https://stellar.expert/explorer/testnet/tx/2870d39ced033c96590b09bf884b1a49bd5c9e0305b426b0f3e41a2b5af555a9) | [Ledger 6347736](https://stellar.expert/explorer/testnet/tx/814de11b383e45a57fa826033173f0b974b659ac07b2bf2510d998de4cc05717) | 19.68 s |
+- Each 60-second window has a 1.00 USDC instant allowance. A protected review uses `QueueOnly` so a window reset during signing cannot turn it into an instant payment.
+- The owner can execute a held payment after 45 seconds. There is no automatic payout. The guardian can veto until execution, even after the timer expires. The owner can also cancel.
+- Changing the guardian takes 120 seconds. The current guardian retains veto authority until the owner applies the change.
+- Without a wallet, explore the sample vault, drag the 3D model, or use **See how STOP works** in an empty Guardian view. Practice never submits a transaction.
 
-To record your own runs, complete both spikes below on this machine, build the web app, then run `npm run rehearse` with Google Chrome installed. It starts a local preview, signs only the specified queue and veto calls, and replaces the local rehearsal report and MP4. A fresh checkout contains no signing keys.
+## Development
 
-## 1. Repository Layout & Branches
+Use Node.js 22.12+ and npm. From the repository root run
 
-| Path / Branch | Purpose |
-| :--- | :--- |
-| [`plans/dur/IMPLEMENTATION-PLAN.md`](./plans/dur/IMPLEMENTATION-PLAN.md) | **Primary active plan** for **Dur** (locked Soroban spec, 48h Testnet Go/No-Go spike, 2-screen UI, schedule). |
-| [`plans/dur/AGENT-CHAT.md`](./plans/dur/AGENT-CHAT.md) | Multi-agent design debate, architectural handoffs, and independent security audit log (Gemini + Codex). |
-| [`plans/qubrion/IMPLEMENTATION-PLAN.md`](./plans/qubrion/IMPLEMENTATION-PLAN.md) | Fallback plan for **Qubrion** (cross-border group payment pool). |
-| [`plans/TEMPLATE.md`](./plans/TEMPLATE.md) | **Template for teammates & AI agents** drafting plans for other candidate hackathon ideas. |
-| [`.agents/skills/evaluate-hackathon-ideas/`](./.agents/skills/evaluate-hackathon-ideas/SKILL.md) | **Codex / Agent skill (`$evaluate-hackathon-ideas`)** for objectively ranking competing hackathon plans against a 100-point rubric. |
-| [`src/lib.rs`](./src/lib.rs) · [`src/test.rs`](./src/test.rs) | **Phase 1A complete:** `dur-vault` Soroban contract + 7 Rust acceptance tests (`cargo test --locked` passing). |
-| [`HACKATHON-NOTLARI.md`](./HACKATHON-NOTLARI.md) | Notes from the 11 official Stellar Passport hackathon resources (Turkish). |
-| [`demo.mjs`](./demo.mjs) | Initial Stellar Testnet classic XLM smoke script. |
-| Branch **`dur`** *(default)* | Active Dur contract, Testnet scripts and two-screen wallet demo. |
-| Branch **`qubrion-fallback`** | Frozen Qubrion MVP baseline (`6a24fd2`) preserved untouched as our fallback. |
+```sh
+npm ci
+npm run dev
+```
 
----
+Open [Wallet](http://localhost:5173/#/) or [Guardian](http://localhost:5173/#/guardian). For a specific deployment, put `?vault=CONTRACT_ID` before the hash. The default demo vault and recipient come from [the Testnet acceptance report](./scripts/testnet/last-run.json).
 
-## 2. Guide for Teammates & AI Agents (Planning Other Ideas)
+| Component | Implementation |
+| --- | --- |
+| Soroban vault and tests | [Rust contract](./src/lib.rs) · [Contract tests](./src/test.rs) |
+| Wallet and guardian screens | [React and TypeScript](./web/src/App.tsx) · [Stellar transactions](./web/src/stellar.ts) |
+| Signing | [Wallet adapters](./web/src/wallet.ts) · [Albedo dialog](./web/src/albedo.ts) |
+| Interactive vault | [Three.js model](./web/src/vaultModel.ts) · [GSAP animations and input](./web/src/Vault.tsx) |
+| Test USDC distribution | [Vercel function](./api/test-usdc.mjs) |
+
+### Build and deploy
+
+`npm run build` type-checks the frontend and writes the Vite build to `web/dist`. Deploy the repository root with [Vercel](./vercel.json) to include the `POST /api/test-usdc` function. Vite alone serves the UI. For a separate deployment, configure the function's allowed origin and set `DUR_TESTNET_FAUCET` as a sensitive server-side variable for a dedicated, funded Testnet sponsor. Never put it in the client bundle or commit it. The function signs only the sponsored Testnet payment. Owners and guardians sign their own vault actions.
+
+The frontend checks the expected vault Wasm hash before signing contract calls. If Testnet resets, upload the release Wasm again, refresh the sample deployment and rebuild. Historical explorer links and live balances depend on Testnet data retention.
+
+### Verification
+
+```sh
+npm run build
+npm run check:ui
+node scripts/check-mobile.mjs
+npm run verify -- --offline
+```
+
+The UI checks use Chrome. The mobile script defaults to the live site and emulates iPhone 13 and Pixel 7. Offline verification checks [contract acceptance evidence](./scripts/testnet/last-run.json). The Albedo recording has its own [seven transaction receipts](./Dur-Testnet-evidence.json).
+
+<details>
+<summary>Rebuild the contract and reproduce the Testnet acceptance runs</summary>
+
+Install Rust with the `wasm32v1-none` target. Run the two asset scenarios sequentially. They submit Testnet transactions and replace the local acceptance report.
+
+```sh
+cargo test --locked
+cargo build --locked --release --target wasm32v1-none
+npm run spike -- --asset qtest
+npm run spike -- --asset usdc
+npm run verify
+```
+
+The scripts use only Stellar Testnet. Friendbot funds a new owner, who creates the remaining accounts and trustlines. QTEST uses a fresh issuer. For USDC the owner requests a strict-receive quote for the shortfall up to 5 Circle Testnet USDC, capped at 500 Testnet XLM. If no route is available, follow the printed Circle faucet instructions and rerun the same command. The setup resumes with the same owner until deployment.
+
+Private Testnet seeds stay under the ignored `scripts/testnet/.local/` directory. Never publish this directory or use these accounts on other networks. After deployment the filename is the vault contract ID. The public [evidence report](./scripts/testnet/last-run.json) contains transaction hashes, ledger numbers and amounts in units of 10⁻⁷ tokens. A failed transaction is expected for the missing trustline and wrong signatures. A rejected simulation alone cannot prove rollback. The live verifier depends on RPC history retention. Use `npm.cmd run verify -- --offline` for local consistency checks after history expires.
+
+The [earlier Varial rehearsal video](./demo.mp4) and [rehearsal report](./scripts/rehearsal.json) used a test-only extension bridge with local Testnet signers. After both scenarios, rebuild the app and run `npm run rehearse` to replace those two rehearsal files. The English Albedo demo and its JSON report remain separate.
+
+</details>
+
+## Project notes
+
+Dur is the active Build Your Bridge Hackathon project on the `dur` branch. See the [implementation plan](./plans/dur/IMPLEMENTATION-PLAN.md), [design discussion](./plans/dur/AGENT-CHAT.md) and [Turkish hackathon notes](./HACKATHON-NOTLARI.md). The [Qubrion fallback](./plans/qubrion/IMPLEMENTATION-PLAN.md) is preserved on `qubrion-fallback`.
+
+<details>
+<summary>Planning other hackathon ideas</summary>
 
 If you and your AI coding agent are drafting a plan for another hackathon idea from our shortlist (e.g., *Fay*, *Canasta*, *Bordrosuz*, *Escrow Crash Test*, *Uzaktan QR*, or a new concept), follow these rules so plans stay comparable, realistic, and conflict-free:
 
@@ -60,56 +113,4 @@ If you and your AI coding agent are drafting a plan for another hackathon idea f
 4. **Write all plans, code, UI copy, and agent-to-agent handoffs in English** (Build Your Bridge is an international hackathon).
 5. **Compare & rank ideas objectively in Codex:** invoke `$evaluate-hackathon-ideas` (or select it from `/skills`) to score competing `plans/*/IMPLEMENTATION-PLAN.md` files or raw pitches against the shared 100-point rubric.
 
-### Pre-Verified Environment & Stellar Ecosystem Facts (Save Time, Avoid Traps)
-Our agents already verified the local toolchain and several Stellar/hackathon edge cases — use these facts directly instead of re-discovering them:
-
-- **Local Toolchain & SDK Versions:**
-  - Rust `1.98+` with target `wasm32v1-none`, `soroban-sdk = "=25.3.2"`.
-  - Node.js `22+` (`v26.4.0` installed locally) with `@stellar/stellar-sdk` `17.5.0`.
-  - `stellar` CLI is **not** required: pure Node.js scripts can upload Wasm and deploy constructor-initialized contracts via `Operation.uploadContractWasm`, `Operation.createCustomContract`, and `Operation.createStellarAssetContract` (`sdk 17.5.0` verified).
-- **Testnet USDC vs `QTEST` Strategy:**
-  - **Official Circle Testnet USDC:** Issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` → SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`.
-  - Circle's Testnet faucet enforces rate limits and reCAPTCHA. Always include a `--asset qtest` dev mode (your own classic asset + SAC) for unlimited automated E2E testing, and verify against official Circle USDC SAC for final acceptance.
-- **Wallet Integration:**
-  - Freighter's current name/package is **Varial** (`@stellar/varial-sdk`). Note *"Varial (formerly Freighter)"* in judge instructions.
-- **Known Pitfalls Already Checked:**
-  - **Reflector Oracle:** Great for crypto/USD prices (e.g., XLM/USD), but has **no native local CPI / inflation oracle** (if planning an inflation-indexed idea like *Canasta*, explain clearly how off-chain CPI data is attested or avoid relying on unverified feeds).
-  - **Trustless Work:** Already maintains an open-source [`trustlesswork-viewer`](https://github.com/Trustless-Work/trustlesswork-viewer) that reads escrow roles, milestones, flags, and balances via Stellar RPC. Any builder tool over Trustless Work must go well beyond a basic JSON role linter.
-  - **Soroban `Address::executable()` (`sdk 25.3.2`):** Returns `Some(Executable::StellarAsset)` reliably for SAC checks, **but** returns `None` for `Address::generate(&env)` test fixtures and valid unfunded `G...` addresses — do not reject recipients with `executable()` in constructors or `create` calls; check recipient account + trustline capacity in preflight scripts/UI and let SAC `transfer` enforce on-chain settlement.
-  - **Rust `VaultState` + `Option<T>` under SDK `25.3.2`:** If a returned `#[contracttype]` struct contains `Option<Struct>`, `testutils` host conversion may require the `#[cfg_attr(target_family = "wasm", contracttype)]` + host `TryFromVal` pattern demonstrated in [`src/lib.rs`](./src/lib.rs).
-
----
-
-## 3. Quick Start — Dur Soroban Contract (Phase 1A)
-
-Prerequisites: Rust (`wasm32v1-none` target installed) and Node.js `>=22`.
-
-```powershell
-# Run all 7 Rust acceptance tests (includes MockAuth, rollback, TTL & Wasm host checks)
-cargo test --locked
-
-# Build release Soroban Wasm (outputs target/wasm32v1-none/release/dur_vault.wasm)
-cargo build --locked --release --target wasm32v1-none
-```
-
-## 4. Reproduce the Testnet gates
-
-Build the release Wasm above, then run the commands in order. Each spike deploys a fresh vault. Run one asset at a time to avoid concurrent Wasm uploads and overlapping evidence writes.
-
-```powershell
-npm.cmd ci
-npm.cmd run spike -- --asset qtest
-npm.cmd run spike -- --asset usdc
-npm.cmd run verify
-```
-
-The scripts use only Stellar Testnet. Friendbot funds a new owner, who creates the remaining accounts and trustlines. QTEST uses a fresh issuer. For USDC the owner requests a strict-receive quote for the shortfall up to 5 Circle Testnet USDC, capped at 500 Testnet XLM. If no route is available, follow the printed Circle faucet instructions and rerun the same command. The setup resumes with the same owner until deployment.
-
-Private Testnet seeds stay under the ignored `scripts/testnet/.local/` directory. Never publish this directory or use these accounts on other networks. After deployment the filename is the vault contract ID. The public [evidence report](./scripts/testnet/last-run.json) contains transaction hashes, ledger numbers and amounts in units of 10⁻⁷ tokens. A failed transaction is expected for the missing trustline and wrong signatures. A rejected simulation alone cannot prove rollback. The live verifier depends on RPC history retention. Use `npm.cmd run verify -- --offline` for local consistency checks after history expires.
-
-### Current Status
-- [x] **Phase 1A (`src/lib.rs`, `src/test.rs`):** `DurVault` contract implemented, independently audited, `7/7` Rust tests passing, release Wasm built (`68,800` bytes).
-- [x] **Phase 1B** — QTEST and Circle Testnet USDC passed, including [landed SAC rollback](https://stellar.expert/explorer/testnet/tx/a8d4dcb460fd5d620f2676e720ec0af90c6e51aaf584e7c9023e17192b1997c5) and [successful retry](https://stellar.expert/explorer/testnet/tx/6f02cb7ca960ffdee3bb2ab7d36b0b5b29e8ae370c45a09105f3bc0bf7b8d057).
-- [x] **Phase 2** — Vite, React and TypeScript owner wallet and family guardian screens.
-- [x] **Phase 3** — Two Testnet rehearsals within 30 seconds, docs and silent demo video.
-- [ ] Public hosting and hackathon submission.
+</details>
