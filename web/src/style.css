@@ -844,3 +844,19 @@ body:has(dialog[open]) {
 .personal .policy {
   line-height: 1.5;
 }
+.faucet {
+  border-top: var(--rule);
+  margin-top: 0.45rem;
+  padding: 0.3rem 0 0.45rem;
+}
+.faucet button {
+  min-height: 44px;
+  justify-content: space-between;
+  width: 100%;
+}
+.faucet small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.79rem;
+  line-height: 1.45;
+}

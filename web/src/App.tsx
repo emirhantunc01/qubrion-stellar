@@ -280,13 +280,38 @@ export function App() {
       if (vault) await refresh();
     });
   }
-  function walletAction(action: "activate" | "trust" | "create" | "deposit") {
+  function walletAction(
+    action: "activate" | "trust" | "claim" | "create" | "deposit",
+  ) {
     if (!key || busy) return;
     void run(async () => {
       wait("Checking Stellar Testnet…");
       if (action === "activate") {
         wait("Requesting test XLM…");
         await activate(key);
+      } else if (action === "claim") {
+        if (!funds?.trusted) {
+          setSignSummary(
+            "Enable USDC once. Dur will then send 5 test USDC to this wallet.",
+          );
+          confirmed(await enableUsdc(key, authorize));
+          setFunds(await walletFunds(key));
+        }
+        wait("Requesting 5 test USDC…");
+        const response = await fetch("/api/test-usdc", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ address: key }),
+          signal: AbortSignal.timeout(55000),
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data?.hash)
+          throw Error(
+            data?.error ||
+              "Test USDC unavailable. Refresh your balance and try again.",
+          );
+        confirmed(data.hash);
+        report("5 test USDC sent to your wallet.");
       } else if (action === "trust") {
         setSignSummary("Enable Circle USDC on your Testnet wallet.");
         confirmed(await enableUsdc(key, authorize));
@@ -491,6 +516,24 @@ export function App() {
           <button disabled={!!busy} onClick={refreshFunds}>
             Refresh
           </button>
+        </div>
+      )}
+      {funds?.active && (
+        <div className="faucet">
+          <button
+            data-testid="claim-usdc"
+            disabled={!!busy}
+            onClick={() => walletAction("claim")}
+          >
+            {busy === "Requesting 5 test USDC…"
+              ? "Requesting USDC…"
+              : "Get 5 test USDC"}{" "}
+            <ArrowRight size={17} />
+          </button>
+          <small>
+            Once per wallet every 24 hours.
+            {!funds.trusted ? " First time? Approve USDC in your wallet." : ""}
+          </small>
         </div>
       )}
     </div>
@@ -794,8 +837,8 @@ export function App() {
                     (!funds.trusted ? (
                       <>
                         <p>
-                          Enable Circle USDC on this Testnet wallet by signing a
-                          trustline.
+                          Already have a source of test funds? Enable USDC
+                          without requesting tokens.
                         </p>
                         <button
                           data-testid="enable-usdc"
@@ -803,7 +846,7 @@ export function App() {
                           disabled={!!busy}
                           onClick={() => walletAction("trust")}
                         >
-                          Enable USDC <ArrowRight />
+                          Enable USDC only <ArrowRight />
                         </button>
                       </>
                     ) : (
@@ -821,12 +864,6 @@ export function App() {
                             }
                           />
                         </label>
-                        {funds.available === 0n && (
-                          <p>
-                            Request Stellar Testnet USDC for your wallet address
-                            above, then refresh your wallet balance.
-                          </p>
-                        )}
                         {depositText &&
                           (!parse(depositText) ||
                             parse(depositText) > funds.available) && (
@@ -847,13 +884,6 @@ export function App() {
                         >
                           Deposit into vault <ArrowRight />
                         </button>
-                        <a
-                          href="https://faucet.circle.com/"
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          Get test USDC at Circle <ArrowUpRight size={16} />
-                        </a>
                       </>
                     ))}
                 </section>
