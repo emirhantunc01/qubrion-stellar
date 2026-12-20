@@ -382,6 +382,10 @@ export function App() {
       confirmed(tx);
       if (method === "propose_guardian") nominate("");
       await refresh();
+      if (method === "veto_transfer") {
+        setReturned(true);
+        report("Guardian stopped the transfer. Funds returned to the vault.");
+      }
     });
   }
   function preview() {
@@ -410,6 +414,11 @@ export function App() {
       try {
         const tx = await review.confirm(authorize);
         confirmed(tx);
+        if (review.queued && Array.isArray(review.outcome)) {
+          const id = review.outcome[1];
+          if (typeof id === "bigint" && !previous.current.includes(id))
+            previous.current = [...previous.current, id];
+        }
         setSentInstant(!review.queued);
         amount("");
         await refresh();
