@@ -4,12 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "vite web",
-    "check:ui": "node scripts/check-ui.mjs",
-    "build": "tsc -p web && vite build web",
-    "rehearse": "node scripts/rehearse.mjs",
-    "demo": "node demo.mjs",
-    "spike": "node scripts/testnet/spike.mjs",
-    "verify": "node scripts/testnet/verify.mjs"
+    "build": "tsc -p web && vite build web"
   },
   "engines": {
     "node": ">=22"

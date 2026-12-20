@@ -4,4 +4,16 @@ target/
 test_snapshots/
 .taste-skill/
 web/dist/
-demo.mp4
+*.mp4
+*.md
+Dur-*.json
+.agents/
+plans/
+/src/
+Cargo.*
+demo.mjs
+scripts/*.mjs
+scripts/*.json
+scripts/testnet/*.mjs
+!scripts/testnet/config.mjs
+web/src/flow.css

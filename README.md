@@ -71,7 +71,7 @@ Open [Wallet](http://localhost:5173/#/) or [Guardian](http://localhost:5173/#/gu
 
 | Component | Implementation |
 | --- | --- |
-| Soroban vault and tests | [Rust contract](./src/lib.rs) · [Contract tests](./src/test.rs) |
+| Soroban vault and tests (pinned source) | [Rust contract](https://github.com/emirhantunc01/qubrion-stellar/blob/8e8a1244f3035cc41ca4ea2cd09c0b1db357995f/src/lib.rs) · [Contract tests](https://github.com/emirhantunc01/qubrion-stellar/blob/8e8a1244f3035cc41ca4ea2cd09c0b1db357995f/src/test.rs) |
 | Wallet and guardian screens | [React and TypeScript](./web/src/App.tsx) · [Stellar transactions](./web/src/stellar.ts) |
 | Signing | [Wallet adapters](./web/src/wallet.ts) · [Albedo dialog](./web/src/albedo.ts) |
 | Interactive vault | [Three.js model](./web/src/vaultModel.ts) · [GSAP animations and input](./web/src/Vault.tsx) |
@@ -83,52 +83,6 @@ Open [Wallet](http://localhost:5173/#/) or [Guardian](http://localhost:5173/#/gu
 
 The frontend checks the expected vault Wasm hash before signing contract calls. If Testnet resets, upload the release Wasm again, refresh the sample deployment and rebuild. Historical explorer links and live balances depend on Testnet data retention.
 
-### Verification
+### Verify the demo
 
-```sh
-npm run build
-npm run check:ui
-node scripts/check-mobile.mjs
-npm run verify -- --offline
-```
-
-The UI checks use Chrome. The mobile script defaults to the live site and emulates iPhone 13 and Pixel 7. Offline verification checks [contract acceptance evidence](./scripts/testnet/last-run.json). The Albedo recording has its own [seven transaction receipts](./Dur-Testnet-evidence.json).
-
-<details>
-<summary>Rebuild the contract and reproduce the Testnet acceptance runs</summary>
-
-Install Rust with the `wasm32v1-none` target. Run the two asset scenarios sequentially. They submit Testnet transactions and replace the local acceptance report.
-
-```sh
-cargo test --locked
-cargo build --locked --release --target wasm32v1-none
-npm run spike -- --asset qtest
-npm run spike -- --asset usdc
-npm run verify
-```
-
-The scripts use only Stellar Testnet. Friendbot funds a new owner, who creates the remaining accounts and trustlines. QTEST uses a fresh issuer. For USDC the owner requests a strict-receive quote for the shortfall up to 5 Circle Testnet USDC, capped at 500 Testnet XLM. If no route is available, follow the printed Circle faucet instructions and rerun the same command. The setup resumes with the same owner until deployment.
-
-Private Testnet seeds stay under the ignored `scripts/testnet/.local/` directory. Never publish this directory or use these accounts on other networks. After deployment the filename is the vault contract ID. The public [evidence report](./scripts/testnet/last-run.json) contains transaction hashes, ledger numbers and amounts in units of 10⁻⁷ tokens. A failed transaction is expected for the missing trustline and wrong signatures. A rejected simulation alone cannot prove rollback. The live verifier depends on RPC history retention. Use `npm.cmd run verify -- --offline` for local consistency checks after history expires.
-
-The [earlier Varial rehearsal video](./demo.mp4) and [rehearsal report](./scripts/rehearsal.json) used a test-only extension bridge with local Testnet signers. After both scenarios, rebuild the app and run `npm run rehearse` to replace those two rehearsal files. The English Albedo demo and its JSON report remain separate.
-
-</details>
-
-## Project notes
-
-Dur is the active Build Your Bridge Hackathon project on the `dur` branch. See the [implementation plan](./plans/dur/IMPLEMENTATION-PLAN.md), [design discussion](./plans/dur/AGENT-CHAT.md) and [Turkish hackathon notes](./HACKATHON-NOTLARI.md). The [Qubrion fallback](./plans/qubrion/IMPLEMENTATION-PLAN.md) is preserved on `qubrion-fallback`.
-
-<details>
-<summary>Planning other hackathon ideas</summary>
-
-If you and your AI coding agent are drafting a plan for another hackathon idea from our shortlist (e.g., *Fay*, *Canasta*, *Bordrosuz*, *Escrow Crash Test*, *Uzaktan QR*, or a new concept), follow these rules so plans stay comparable, realistic, and conflict-free:
-
-### Workflow & Branch Rules
-1. **Do not edit `plans/dur/`, `src/`, or `qubrion-fallback`.** Create your own branch (`idea/<idea-slug>` or `plan/<idea-slug>`).
-2. **Place your plan at `plans/<idea-slug>/IMPLEMENTATION-PLAN.md`** (and optionally `plans/<idea-slug>/AGENT-CHAT.md`) using [`plans/TEMPLATE.md`](./plans/TEMPLATE.md).
-3. **Match the engineering bar of [`plans/dur/IMPLEMENTATION-PLAN.md`](./plans/dur/IMPLEMENTATION-PLAN.md):** every plan must specify concrete on-chain invariants, failure/rollback behavior, a 48-hour Testnet Go/No-Go bar, and a 30-second live demo script — not just high-level product slides.
-4. **Write all plans, code, UI copy, and agent-to-agent handoffs in English** (Build Your Bridge is an international hackathon).
-5. **Compare & rank ideas objectively in Codex:** invoke `$evaluate-hackathon-ideas` (or select it from `/skills`) to score competing `plans/*/IMPLEMENTATION-PLAN.md` files or raw pitches against the shared 100-point rubric.
-
-</details>
+Open the [recorded demo receipts](./Dur-Testnet-evidence.json) or [live retest receipts](./Dur-Testnet-retest.json). In each report, compare the hold and veto timestamps and check that the recipient balance stays at 0.50 USDC after the veto. The [contract and test workspace](https://github.com/emirhantunc01/qubrion-stellar/tree/8e8a1244f3035cc41ca4ea2cd09c0b1db357995f) contains the Rust source and the scripts used for the original checks.
