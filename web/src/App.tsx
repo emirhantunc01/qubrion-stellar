@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
+  LoaderCircle,
+  CircleAlert,
   ChevronDown,
   CircleCheck,
   Clock3,
@@ -8,11 +10,13 @@ import {
   ShieldCheck,
   Wallet,
   Zap,
-  CircleHelp,
+  ArrowRight,
   Pencil,
   ArrowLeft,
   Shield,
 } from "lucide-react";
+import { HoldTime, GuardianPractice, type Mode } from "./TransferFlow";
+import { Vault } from "./Vault";
 import { Coin, Stellar, Identicon } from "./Marks";
 import {
   prepareReview,
@@ -47,7 +51,8 @@ function parse(value: string) {
   const [a, b = ""] = value.split(".");
   return BigInt(a) * scale + BigInt(b.padEnd(7, "0"));
 }
-const message = (e: unknown) => (e instanceof Error ? e.message : "Request failed. Try again.");
+const message = (e: unknown) =>
+  e instanceof Error ? e.message : "Request failed. Try again.";
 type Snapshot = Awaited<ReturnType<typeof loadVault>>;
 export function App() {
   const [guardian, role] = useState(location.hash === "#/guardian");
@@ -57,15 +62,26 @@ export function App() {
   const [busy, wait] = useState("");
   const [error, warn] = useState("");
   const [hash, confirmed] = useState("");
-  const [recipient, to] = useState<string>(params.has("vault") ? "" : demoRecipient);
-  const [value, amount] = useState("");
+  const [recipient, to] = useState<string>(
+    params.has("vault") ? "" : demoRecipient,
+  );
+  const [value, amount] = useState(params.has("vault") ? "" : "1.20");
   const [next, nominate] = useState("");
   const [editing, edit] = useState(false);
-  const [help, toggleHelp] = useState(false);
-  const [review, stage] = useState<TransactionReview & { queued: boolean; available: bigint }>();
+  const [practice, setPractice] = useState<Mode>("idle");
+  const [review, stage] = useState<
+    TransactionReview & { queued: boolean; available: bigint }
+  >();
   const version = useRef(0);
   const previous = useRef<bigint[]>([]);
   const [result, report] = useState("");
+  const [sentInstant, setSentInstant] = useState(false);
+  const [returned, setReturned] = useState(false);
+  const reviewTitle = useRef<HTMLHeadingElement>(null);
+  const amountInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (review) reviewTitle.current?.focus();
+  }, [review]);
   const refresh = useCallback(async () => {
     const request = ++version.current;
     try {
@@ -74,20 +90,33 @@ export function App() {
         return loadVault(vault);
       });
       if (request !== version.current) return;
-      const closed = previous.current.filter((id) => !data.state.active_ids.includes(id));
+      const closed = previous.current.filter(
+        (id) => !data.state.active_ids.includes(id),
+      );
       previous.current = data.state.active_ids;
       update(data);
       fail("");
       if (closed.length) {
-        const records = await Promise.allSettled(closed.map((id) => receipt(vault, id)));
+        const records = await Promise.allSettled(
+          closed.map((id) => receipt(vault, id)),
+        );
         const notes = records.map((r, i) =>
           r.status === "rejected"
             ? "Transfer #" + closed[i] + " closed"
             : r.value.status[0] === "Vetoed"
-              ? "Guardian stopped " + money(r.value.amount) + " USDC. Funds returned to the vault."
+              ? "Guardian stopped " +
+                money(r.value.amount) +
+                " USDC. Funds returned to the vault."
               : "Transfer #" + closed[i] + " · " + r.value.status[0],
         );
-        if (request === version.current) report(notes.join(" "));
+        if (request === version.current) {
+          setReturned(
+            records.some(
+              (r) => r.status === "fulfilled" && r.value.status[0] === "Vetoed",
+            ),
+          );
+          report(notes.join(" "));
+        }
       } else if (data.transfers.length) report("");
     } catch (e) {
       if (request === version.current) fail(message(e));
@@ -98,11 +127,13 @@ export function App() {
     let timer: number;
     async function poll() {
       await refresh();
-      if (active) timer = window.setTimeout(poll, previous.current.length ? 1800 : 3500);
+      if (active)
+        timer = window.setTimeout(poll, previous.current.length ? 1800 : 3500);
     }
     function route() {
       stage(undefined);
       report("");
+      setPractice("idle");
       role(location.hash === "#/guardian");
       warn("");
       confirmed("");
@@ -120,6 +151,30 @@ export function App() {
   const allowed = !!key && key === required && !busy && !offline;
   const n = parse(value);
   const hold = !!s && n > s.remaining_instant_allowance;
+  const mode: Mode = !value
+    ? "idle"
+    : !n || !s || n > s.available
+      ? "invalid"
+      : hold
+        ? "protected"
+        : "instant";
+  const available = s?.available ?? 0n;
+  const limit = s?.remaining_instant_allowance ?? 0n;
+  const instantExample = [available, limit, scale / 2n].reduce((a, b) =>
+    a < b ? a : b,
+  );
+  const protectedExample =
+    available <= limit
+      ? 0n
+      : available < limit + scale / 5n
+        ? available
+        : limit + scale / 5n;
+  function draft(text: string) {
+    amount(text);
+    warn("");
+    report("");
+    confirmed("");
+  }
   const change = s?.pending_guardian_change;
   const [elapsed, setElapsed] = useState(0);
   const ledger = s?.ledger_timestamp;
@@ -127,7 +182,10 @@ export function App() {
     setElapsed(0);
     if (!snapshot?.transfers.length && !change) return;
     const observed = performance.now();
-    const timer = setInterval(() => setElapsed(Math.floor((performance.now() - observed) / 1000)), 1000);
+    const timer = setInterval(
+      () => setElapsed(Math.floor((performance.now() - observed) / 1000)),
+      1000,
+    );
     return () => clearInterval(timer);
   }, [ledger, snapshot?.transfers.length, change?.id]);
   function countdown(end: bigint) {
@@ -140,6 +198,7 @@ export function App() {
     if (busy) return;
     warn("");
     confirmed("");
+    setSentInstant(false);
     report("");
     wait("Connecting…");
     try {
@@ -175,13 +234,20 @@ export function App() {
     if (!allowed || !s || !n || n > s.available) return;
     void run(async () => {
       wait("Checking recipient and fee…");
-      if (recipient === s.owner || recipient === vault) throw Error("Choose a different recipient.");
+      if (recipient === s.owner || recipient === vault)
+        throw Error("Choose a different recipient.");
       await checkRecipient(recipient, n);
-      const tx = await prepareReview(vault, key, "send", sendArgs(recipient, n, hold));
+      const tx = await prepareReview(
+        vault,
+        key,
+        "send",
+        sendArgs(recipient, n, hold),
+      );
       const mode = Array.isArray(tx.outcome) ? tx.outcome[0] : null;
       if (mode !== (hold ? "Queued" : "Instant"))
         throw Error("The allowance changed. Check the transfer again.");
-      if (location.hash !== "#/guardian") stage({ ...tx, queued: hold, available: s.available });
+      if (location.hash !== "#/guardian")
+        stage({ ...tx, queued: hold, available: s.available });
     });
   }
   function confirmSend() {
@@ -190,6 +256,7 @@ export function App() {
       try {
         const tx = await review.confirm(authorize);
         confirmed(tx);
+        setSentInstant(!review.queued);
         amount("");
         await refresh();
       } finally {
@@ -198,6 +265,20 @@ export function App() {
     });
   }
   const pending = snapshot?.transfers.length ?? 0;
+  const sceneMode =
+    returned && result
+      ? "returned"
+      : guardian
+        ? pending
+          ? "protected"
+          : key
+            ? "idle"
+            : practice
+        : sentInstant && hash && !value
+          ? "instant"
+          : pending && !value
+            ? "protected"
+            : mode;
   const transfers =
     snapshot &&
     s &&
@@ -210,6 +291,12 @@ export function App() {
             {countdown(t.execute_after)}
           </span>
         </div>
+        <HoldTime
+          end={t.execute_after}
+          created={t.created_at}
+          ledger={s.ledger_timestamp}
+          elapsed={elapsed}
+        />
         <code>To {t.recipient}</code>
         {guardian ? (
           <button
@@ -222,7 +309,10 @@ export function App() {
           </button>
         ) : (
           <div className="row">
-            <button disabled={!allowed} onClick={() => act("cancel_transfer", () => idArgs(t.id))}>
+            <button
+              disabled={!allowed}
+              onClick={() => act("cancel_transfer", () => idArgs(t.id))}
+            >
               Cancel
             </button>
             <button
@@ -261,313 +351,443 @@ export function App() {
           onClick={login}
         >
           {key ? <Identicon address={key} /> : <Wallet size={17} />}
-          {key ? short(key) : "Connect wallet"}
+          {key ? short(key) : "Connect wallet"} <ChevronDown size={18} />
         </button>
       </header>
-      <main className={guardian ? "guardian" : ""}>
-        {change && (
-          <aside>
-            Guardian change pending · <code>{change.new_guardian}</code> ·{" "}
-            {countdown(change.effective_after)}. The current guardian can still stop transfers until the
-            owner applies this change.
-          </aside>
-        )}
-        <div aria-live="polite">
-          {offline && <aside>Live data unavailable. {offline} Retrying…</aside>}
-          {!s && !offline && <p>Reading the vault from Stellar…</p>}
-          {key && required && key !== required && (
-            <aside>Read only. Switch Varial to {short(required)} and reconnect.</aside>
-          )}
-          {error && <aside>{error}</aside>}
-          {busy && <div className="notice">{busy}</div>}
-          {!busy && result && (
-            <div className="notice">
-              <CircleCheck size={16} />
-              {result}
-            </div>
-          )}
-          {!busy && hash && (
-            <a
-              className="notice"
-              href={"https://stellar.expert/explorer/testnet/tx/" + hash}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <CircleCheck size={16} /> Transaction · {short(hash)} ↗
-            </a>
-          )}
+      <div className="workspace">
+        <div className="visual">
+          <div className="funds">
+            Available balance
+            <strong>
+              <span data-testid="available">
+                {s ? money(s.available) : "—"}
+              </span>{" "}
+              USDC
+            </strong>
+            <span>
+              <span data-testid="locked">{s ? money(s.locked) : "—"}</span>{" "}
+              locked
+            </span>
+          </div>
+          <Vault mode={sceneMode} />
         </div>
-
-        {s && snapshot && (
-          <>
-            {!guardian && (
-              <section className="sheet">
-                {review ? (
-                  <div data-testid="review">
-                    <h1>
-                      <button
-                        className="icon"
-                        aria-label="Back to transfer"
-                        disabled={!!busy}
-                        onClick={() => stage(undefined)}
-                      >
-                        <ArrowLeft />
-                      </button>
-                      Review transfer
-                    </h1>
-                    <div className="total">
-                      <Coin />
-                      {money(n)} USDC
-                    </div>
-                    <div className="destination">
-                      To <code>{recipient}</code>
-                    </div>
-                    <dl>
-                      <dt>Network</dt>
-                      <dd>Stellar Testnet</dd>
-                      <dt>Recipient gets now</dt>
-                      <dd>{money(review.queued ? 0n : n)} USDC</dd>
-                      <dt>New hold</dt>
-                      <dd>{money(review.queued ? n : 0n)} USDC</dd>
-                      <dt>Available after</dt>
-                      <dd>{money(review.available - n)} USDC</dd>
-                      <dt>Network fee cap</dt>
-                      <dd>{money(review.fee)} XLM</dd>
-                    </dl>
-                    <p>
-                      {review.queued
-                        ? "Your guardian can stop this transfer. You can release it manually after " +
-                          s.transfer_delay +
-                          " seconds."
-                        : "This sends funds immediately. Your guardian cannot stop it."}
-                    </p>
-                    <button
-                      className="primary"
-                      data-testid="confirm"
-                      disabled={!allowed}
-                      onClick={confirmSend}
-                    >
-                      {review.queued ? "Sign protected transfer" : "Sign instant transfer"}
-                    </button>
-                  </div>
-                ) : (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      preview();
-                    }}
-                  >
-                    <h1>
-                      Send USDC
-                      <button
-                        type="button"
-                        className="icon"
-                        aria-label="About transfers"
-                        aria-expanded={help}
-                        onClick={() => toggleHelp(!help)}
-                      >
-                        <CircleHelp size={21} />
-                      </button>
-                    </h1>
-                    {help && (
-                      <p>
-                        The instant allowance resets every {String(s.window_secs)} seconds. Larger
-                        payments stay in your vault until you release them. Your guardian can stop them
-                        first.
-                      </p>
-                    )}
-                    <label className="recipient">
-                      To
-                      <Identicon address={recipient} />
-                      <span className="address">
-                        {!editing && recipient && <strong>{short(recipient)}</strong>}
-                        <input
-                          data-testid="recipient"
-                          aria-label="Recipient address"
-                          disabled={!!busy}
-                          placeholder="Stellar address"
-                          required
-                          value={recipient}
-                          onChange={(e) => to(e.target.value.trim())}
-                          onFocus={(e) => {
-                            edit(true);
-                            e.target.select();
-                          }}
-                          onBlur={() => edit(false)}
-                        />
-                      </span>
-                      <Pencil size={17} />
-                    </label>
-                    <div className="coin">
-                      <Coin /> USDC
-                    </div>
-                    <input
-                      className="amount"
-                      data-testid="amount"
-                      disabled={!!busy}
-                      aria-label="USDC amount"
-                      inputMode="decimal"
-                      placeholder="0.00"
-                      value={value}
-                      maxLength={20}
-                      style={value.length > 9 ? { fontSize: "clamp(17px,4vw,29px)" } : undefined}
-                      onChange={(e) => amount(e.target.value)}
-                    />
-                    <div className="balance">
-                      <span>
-                        <span data-testid="available">{money(s.available)}</span> USDC available
-                      </span>
-                      <button type="button" disabled={!!busy} onClick={() => amount(money(s.available))}>
-                        Max
-                      </button>
-                    </div>
-                    <div className="preview" data-testid="preview">
-                      {hold ? <ShieldCheck /> : <Zap />}
-                      <div>
-                        <div className="row">
-                          <b>{hold ? "Protected transfer" : "Instant transfer"}</b>
-                          <span>
-                            {hold
-                              ? String(s.transfer_delay) + "s hold"
-                              : money(s.remaining_instant_allowance) + " left"}
-                          </span>
-                        </div>
-                        <p>
-                          {value && !n
-                            ? "Enter a positive amount with up to 7 decimals."
-                            : n > s.available
-                              ? "Insufficient available balance."
-                              : hold
-                                ? "Your guardian can stop this transfer before release."
-                                : "No hold. Your guardian cannot stop this transfer."}
-                        </p>
-                      </div>
-                    </div>
-                    {!key ? (
-                      <button
-                        type="button"
-                        className="primary"
-                        data-testid="connect-main"
-                        onClick={login}
-                        disabled={!!busy}
-                      >
-                        Connect wallet
-                      </button>
-                    ) : (
-                      <button
-                        className="primary"
-                        data-testid="send"
-                        disabled={!allowed || !n || n > s.available || !recipient}
-                      >
-                        Review transfer
-                      </button>
-                    )}
-                  </form>
-                )}
-              </section>
+        <main className={guardian ? "guardian" : ""}>
+          {change && (
+            <aside>
+              Guardian change pending · <code>{change.new_guardian}</code> ·{" "}
+              {countdown(change.effective_after)}. The current guardian can
+              still stop transfers until the owner applies this change.
+            </aside>
+          )}
+          <div aria-live="polite">
+            {offline && (
+              <aside>Live data unavailable. {offline} Retrying…</aside>
             )}
-            {guardian && (
-              <section className="sheet">
-                <h1>
-                  <ShieldCheck />
-                  Transfer alerts
-                </h1>
-                <p>
-                  You can STOP a transfer and return funds to the owner’s vault. You can never withdraw
-                  or redirect funds.
-                </p>
-                {!pending && (
-                  <div className="empty">
-                    <Shield size={34} />
-                    <h2>No pending transfers</h2>
-                    <p>New protected transfers will appear here.</p>
-                  </div>
-                )}
-                {transfers}
-
-                {!key && (
-                  <button className="primary" disabled={!!busy} onClick={login}>
-                    Connect guardian wallet
-                  </button>
-                )}
-              </section>
+            {!s && !offline && <p>Reading the vault from Stellar…</p>}
+            {key && required && key !== required && (
+              <aside>
+                Read only. Switch Varial to {short(required)} and reconnect.
+              </aside>
             )}
-            {!guardian && (
-              <>
-                <details className="queue" key={pending ? "active" : "empty"} open={!!pending}>
-                  <summary>
-                    <Clock3 size={20} />
-                    Pending transfers
-                    <span>
-                      <span data-testid="locked">{money(s.locked)}</span> locked
-                    </span>
-                    <ChevronDown size={17} />
-                  </summary>
-                  {!pending && <p>Nothing on hold.</p>}
-                  {transfers}
-                </details>
-                <details>
-                  <summary>
-                    <Shield size={20} /> Family guardian <span>{short(s.guardian)}</span>
-                    <ChevronDown size={16} />
-                  </summary>
-                  <code>{s.guardian}</code>
-                  {change ? (
-                    <div className="row">
-                      <button
-                        disabled={!allowed}
-                        onClick={() => act("cancel_guardian_change", () => idArgs(change.id))}
-                      >
-                        Cancel change
-                      </button>
-                      <button
-                        disabled={!allowed || s.ledger_timestamp < change.effective_after}
-                        onClick={() => act("apply_guardian_change", () => idArgs(change.id))}
-                      >
-                        Apply change
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <label>
-                        New guardian · {String(s.rotation_delay)}s delay
-                        <input
-                          value={next}
-                          onChange={(e) => nominate(e.target.value.trim())}
-                          placeholder="Stellar address · G…"
-                        />
-                      </label>
-                      <button
-                        disabled={!allowed || !next}
-                        onClick={() => act("propose_guardian", () => addressArgs(next))}
-                      >
-                        Propose change
-                      </button>
-                    </>
-                  )}
-                </details>
-              </>
-            )}
-            {guardian && (
-              <div className="row identity">
-                Owner <span>{short(s.owner)}</span>
+            {error && <aside>{error}</aside>}
+            {busy && (
+              <div className="notice">
+                <LoaderCircle className="busy-icon" size={17} />
+                {busy}
               </div>
             )}
-            <footer>
+            {!busy && result && (
+              <div className="flow-receipt">
+                <CircleCheck size={16} /> {result}
+              </div>
+            )}
+            {!busy && hash && (
               <a
-                href={"https://stellar.expert/explorer/testnet/contract/" + vault}
+                className="notice"
+                href={"https://stellar.expert/explorer/testnet/tx/" + hash}
                 target="_blank"
                 rel="noreferrer"
               >
-                Vault {short(vault)} <ArrowUpRight size={15} />
+                <CircleCheck size={16} /> Transaction · {short(hash)} ↗
               </a>
-              <span>
-                Ledger {new Date(Number(s.ledger_timestamp) * 1000).toISOString().slice(11, 19)} UTC
-              </span>
-            </footer>
-          </>
-        )}
-      </main>
+            )}
+          </div>
+
+          {s && snapshot && (
+            <>
+              {!guardian && (
+                <section className="sheet">
+                  {review ? (
+                    <div data-testid="review">
+                      <h1 tabIndex={-1} ref={reviewTitle}>
+                        <button
+                          className="icon"
+                          aria-label="Back to transfer"
+                          disabled={!!busy}
+                          onClick={() => {
+                            stage(undefined);
+                            requestAnimationFrame(() =>
+                              amountInput.current?.focus(),
+                            );
+                          }}
+                        >
+                          <ArrowLeft />
+                        </button>
+                        Review transfer
+                      </h1>
+                      <div className="total">
+                        <Coin />
+                        {money(n)} USDC
+                      </div>
+                      <div className="destination">
+                        To <code>{recipient}</code>
+                      </div>
+                      <dl>
+                        <dt>Network</dt>
+                        <dd>Stellar Testnet</dd>
+                        <dt>Recipient gets now</dt>
+                        <dd>{money(review.queued ? 0n : n)} USDC</dd>
+                        <dt>New hold</dt>
+                        <dd>{money(review.queued ? n : 0n)} USDC</dd>
+                        <dt>Available after</dt>
+                        <dd>{money(review.available - n)} USDC</dd>
+                        <dt>Network fee cap</dt>
+                        <dd>{money(review.fee)} XLM</dd>
+                      </dl>
+                      <p>
+                        {review.queued
+                          ? "Your guardian can stop this transfer. You can release it manually after " +
+                            s.transfer_delay +
+                            " seconds."
+                          : "This sends funds immediately. Your guardian cannot stop it."}
+                      </p>
+                      <button
+                        className="primary"
+                        data-testid="confirm"
+                        disabled={!allowed}
+                        onClick={confirmSend}
+                      >
+                        {review.queued
+                          ? "Sign protected transfer"
+                          : "Sign instant transfer"}
+                      </button>
+                    </div>
+                  ) : (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        preview();
+                      }}
+                    >
+                      <h1>Send USDC</h1>
+                      <label className="recipient">
+                        To
+                        <Identicon address={recipient} />
+                        <span className="address">
+                          {!editing && recipient && (
+                            <strong>{short(recipient)}</strong>
+                          )}
+                          <input
+                            data-testid="recipient"
+                            aria-label="Recipient address"
+                            disabled={!!busy}
+                            placeholder="Stellar address"
+                            required
+                            value={recipient}
+                            onChange={(e) => to(e.target.value.trim())}
+                            onFocus={(e) => {
+                              edit(true);
+                              e.target.select();
+                            }}
+                            onBlur={() => edit(false)}
+                          />
+                        </span>
+                        <Pencil size={17} />
+                      </label>
+                      <div className="entry">
+                        <div className="coin">
+                          <Coin /> USDC
+                        </div>
+                        <input
+                          className="amount"
+                          ref={amountInput}
+                          data-testid="amount"
+                          disabled={!!busy}
+                          aria-label="USDC amount"
+                          inputMode="decimal"
+                          placeholder="0.00"
+                          value={value}
+                          maxLength={20}
+                          style={
+                            value.length > 4
+                              ? {
+                                  fontSize: `clamp(14px, min(${16 / value.length}rem,${59 / value.length}vw),3rem)`,
+                                }
+                              : undefined
+                          }
+                          onChange={(e) => draft(e.target.value)}
+                        />
+                      </div>
+                      <div className="balance">
+                        <span>{money(limit)} USDC instant allowance</span>
+                        <button
+                          type="button"
+                          disabled={!!busy}
+                          onClick={() => draft(money(s.available))}
+                        >
+                          Max
+                        </button>
+                      </div>
+
+                      <div
+                        className="preview"
+                        data-testid="preview"
+                        data-mode={mode}
+                        aria-live="polite"
+                        aria-atomic="true"
+                      >
+                        {mode === "invalid" ? (
+                          <CircleAlert />
+                        ) : mode === "instant" ? (
+                          <Zap />
+                        ) : (
+                          <ShieldCheck />
+                        )}
+                        <div>
+                          <div className="row">
+                            <b key={mode}>
+                              {mode === "idle"
+                                ? "Transfer preview"
+                                : mode === "invalid"
+                                  ? "Check amount"
+                                  : hold
+                                    ? "Protected transfer"
+                                    : "Instant transfer"}
+                            </b>
+                            {mode !== "invalid" && (
+                              <span>
+                                {mode === "protected"
+                                  ? String(s.transfer_delay) + "s hold"
+                                  : money(limit) + " instant left"}
+                              </span>
+                            )}
+                          </div>
+                          <p>
+                            {mode === "idle"
+                              ? "Choose an amount to preview where it goes."
+                              : mode === "invalid"
+                                ? !n
+                                  ? "Enter a positive amount with up to 7 decimals."
+                                  : "Insufficient available balance."
+                                : hold
+                                  ? "Your guardian can stop this transfer before release."
+                                  : "Preview · " +
+                                    money(n) +
+                                    " USDC goes directly to the recipient. No veto."}
+                          </p>
+                        </div>
+                      </div>
+                      {!key ? (
+                        <button
+                          type="button"
+                          className="primary"
+                          data-testid="connect-main"
+                          onClick={login}
+                          disabled={!!busy}
+                        >
+                          Connect wallet <ArrowRight />
+                        </button>
+                      ) : (
+                        <button
+                          className="primary"
+                          data-testid="send"
+                          disabled={
+                            !allowed || !n || n > s.available || !recipient
+                          }
+                        >
+                          Review transfer <ArrowRight />
+                        </button>
+                      )}
+                    </form>
+                  )}
+                </section>
+              )}
+              {guardian && (
+                <section className="sheet">
+                  <h1>
+                    <ShieldCheck />
+                    Transfer alerts
+                  </h1>
+                  <p>
+                    You can STOP a transfer and return funds to the owner’s
+                    vault. You can never withdraw or redirect funds.
+                  </p>
+                  {!pending && (
+                    <div className="empty">
+                      <Shield size={34} />
+                      <h2>No pending transfers</h2>
+                      <p>New protected transfers will appear here.</p>
+                      {!key && (
+                        <GuardianPractice
+                          step={practice}
+                          setStep={setPractice}
+                        />
+                      )}
+                    </div>
+                  )}
+                  {transfers}
+
+                  {!key && (
+                    <button
+                      className="primary"
+                      disabled={!!busy}
+                      onClick={login}
+                    >
+                      Connect guardian wallet
+                    </button>
+                  )}
+                </section>
+              )}
+              {!guardian && (
+                <>
+                  <details
+                    className="queue"
+                    key={pending ? "active" : "empty"}
+                    open={!!pending}
+                  >
+                    <summary>
+                      <Clock3 size={20} />
+                      Pending transfers
+                      <span>{pending}</span>
+                      <ChevronDown size={17} />
+                    </summary>
+                    {!pending && <p>Nothing on hold.</p>}
+                    {transfers}
+                  </details>
+                  <details>
+                    <summary>
+                      <Shield size={20} /> Family guardian{" "}
+                      <span>{short(s.guardian)}</span>
+                      <ChevronDown size={16} />
+                    </summary>
+                    <code>{s.guardian}</code>
+                    {change ? (
+                      <div className="row">
+                        <button
+                          disabled={!allowed}
+                          onClick={() =>
+                            act("cancel_guardian_change", () =>
+                              idArgs(change.id),
+                            )
+                          }
+                        >
+                          Cancel change
+                        </button>
+                        <button
+                          disabled={
+                            !allowed ||
+                            s.ledger_timestamp < change.effective_after
+                          }
+                          onClick={() =>
+                            act("apply_guardian_change", () =>
+                              idArgs(change.id),
+                            )
+                          }
+                        >
+                          Apply change
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <label>
+                          New guardian · {String(s.rotation_delay)}s delay
+                          <input
+                            value={next}
+                            onChange={(e) => nominate(e.target.value.trim())}
+                            placeholder="Stellar address · G…"
+                          />
+                        </label>
+                        <button
+                          disabled={!allowed || !next}
+                          onClick={() =>
+                            act("propose_guardian", () => addressArgs(next))
+                          }
+                        >
+                          Propose change
+                        </button>
+                      </>
+                    )}
+                  </details>
+                </>
+              )}
+              {guardian && (
+                <div className="row identity">
+                  Owner <span>{short(s.owner)}</span>
+                </div>
+              )}
+              {!guardian && !review && (
+                <details className="examples">
+                  <summary>
+                    <Zap />
+                    Try an amount <ChevronDown />
+                  </summary>
+                  <div className="presets" aria-label="Preview amounts">
+                    {instantExample > 0n && (
+                      <button
+                        type="button"
+                        data-testid="try-instant"
+                        aria-pressed={n === instantExample}
+                        disabled={!!busy}
+                        onClick={() => draft(money(instantExample))}
+                      >
+                        <Zap size={15} />
+                        {money(instantExample)}
+                      </button>
+                    )}
+                    {protectedExample > 0n && (
+                      <button
+                        type="button"
+                        data-testid="try-protected"
+                        aria-pressed={n === protectedExample}
+                        disabled={!!busy}
+                        onClick={() => draft(money(protectedExample))}
+                      >
+                        <ShieldCheck size={15} />
+                        {money(protectedExample)}
+                      </button>
+                    )}
+                  </div>
+                  <p>
+                    The instant allowance resets every {String(s.window_secs)}{" "}
+                    seconds. Larger payments require manual release.
+                  </p>
+                </details>
+              )}
+              <footer>
+                <a
+                  href={
+                    "https://stellar.expert/explorer/testnet/contract/" + vault
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Vault {short(vault)} <ArrowUpRight size={15} />
+                </a>
+                <span className="live-ledger">
+                  {!offline && (
+                    <i key={String(s.ledger_timestamp)} aria-hidden="true" />
+                  )}
+                  Ledger{" "}
+                  {new Date(Number(s.ledger_timestamp) * 1000)
+                    .toISOString()
+                    .slice(11, 19)}{" "}
+                  UTC
+                </span>
+              </footer>
+            </>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

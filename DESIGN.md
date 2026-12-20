@@ -11,3 +11,7 @@ Use locally bundled Geist with tabular figures. Set text in deep slate on cool o
 Keep balance and Max together under the amount. Preview the allowance or hold in plain language. Review a simulated transfer on a separate step with the exact destination, USDC effects and XLM fee cap. Keep technical proof available through explorer links. Estimate remaining time between ledger observations, but use ledger time for authorization. Show a final receipt after the queue changes.
 
 The sheet is at most 516 CSS pixels wide. On narrow screens place navigation below the network and wallet controls. Preserve access to all roles and guardian management without horizontal scrolling. Respect reduced motion.
+
+## Motion
+
+Use a dashed route for drafts and a solid timeline for a submitted hold. Preserve actual asset values while the token travels. Reserve the reverse movement for an explicit practice action or a verified veto. The ledger indicator responds to new close times. Keep every outcome readable with motion reduced. See the [interaction plan](./plans/dur/MOTION-UX.md).

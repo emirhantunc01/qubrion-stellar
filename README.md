@@ -11,6 +11,8 @@
 
 Use Node 22.12+ and npm. Run `npm ci` and `npm run dev`. Open [Owner](http://localhost:5173/#/) and [Guardian](http://localhost:5173/#/guardian) side by side. Both screens can read the recorded USDC deployment without a wallet, while it remains on Testnet. The contract only accepts signatures from its configured roles. Use separate browser profiles with Varial (formerly Freighter) set to Stellar Testnet for manual signing. For another Dur vault, append `?vault=CONTRACT_ID` before the hash on both URLs.
 
+Try the [interactive preview](./plans/dur/MOTION-UX.md) before connecting. Choose either suggested amount to see the projected route. The dashed preview moves no money. With an empty queue, a disconnected guardian can select **See how STOP works** and **Simulate STOP** to practice a return locally. A real pending transfer takes priority over practice.
+
 1. Preview 0.50 USDC with a fresh 1.00 allowance, then change the amount to 1.20. The protected preview uses QueueOnly, so an allowance reset during signing cannot make it instant.
 2. Choose **Review transfer**. Check the full address, USDC available after the transfer, new hold, immediate recipient amount and XLM fee cap. Sign as owner within 90 seconds. Available falls from 3.20 to 2.00 and 1.20 moves to Locked. The guardian sees the request.
 3. Sign **STOP TRANSFER** as guardian. Available returns to 3.20. The recipient gets nothing. After the 45-second demo hold the owner can execute manually. There is no automatic payout, and veto remains possible until execution.
@@ -25,8 +27,8 @@ The two consecutive Chrome runs used separate browser contexts, the real Varial 
 
 | Run | Queue | STOP | UI completion |
 | --- | --- | --- | --- |
-| 1 | [Ledger 6347449](https://stellar.expert/explorer/testnet/tx/f2242e938d7eeda7666d2974167e716ed51e63935864be615ad98315be93abfe) | [Ledger 6347451](https://stellar.expert/explorer/testnet/tx/259a66e32577a12375659546e45a7b6ecdc965651547ccd9b21dad9411af8dec) | 20.15 s |
-| 2 | [Ledger 6347454](https://stellar.expert/explorer/testnet/tx/ce65bf10c1330f690cacc50360278aa26aec4c2cfd7abe13a984b8814884ec8f) | [Ledger 6347455](https://stellar.expert/explorer/testnet/tx/7243b1742882a88896edf44d8b12e2ebe8939de90759c6a13d62e17f3c272a73) | 15.08 s |
+| 1 | [Ledger 6347729](https://stellar.expert/explorer/testnet/tx/21721ac2d6589b0e64efcb5597a0e126c638163f26e254d6e23f1309a792d129) | [Ledger 6347731](https://stellar.expert/explorer/testnet/tx/fbfd0654c250f2f34f91839b36c01f972656e9c3a71431e83d437cf3cee3ffbe) | 23.69 s |
+| 2 | [Ledger 6347734](https://stellar.expert/explorer/testnet/tx/2870d39ced033c96590b09bf884b1a49bd5c9e0305b426b0f3e41a2b5af555a9) | [Ledger 6347736](https://stellar.expert/explorer/testnet/tx/814de11b383e45a57fa826033173f0b974b659ac07b2bf2510d998de4cc05717) | 19.68 s |
 
 To record your own runs, complete both spikes below on this machine, build the web app, then run `npm run rehearse` with Google Chrome installed. It starts a local preview, signs only the specified queue and veto calls, and replaces the local rehearsal report and MP4. A fresh checkout contains no signing keys.
 
